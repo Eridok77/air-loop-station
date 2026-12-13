@@ -260,25 +260,25 @@ export class StudioRoom {
 
   private buildOnAirLightBox(): void {
     const signGroup = new THREE.Group();
-    signGroup.position.set(0, 3.85, -11.1);
+    signGroup.position.set(-0.15, 2.55, -11.1);
     this.group.add(signGroup);
 
-    const boxGeo = this.trackGeo(new RoundedBoxGeometry(3.8, 1.32, 0.45, 3, 0.05));
+    const boxGeo = this.trackGeo(new RoundedBoxGeometry(2.65, 0.92, 0.38, 3, 0.04));
     const housing = new THREE.Mesh(boxGeo, this.sharedMats.bezelMetal);
     signGroup.add(housing);
 
-    const faceGeo = this.trackGeo(new THREE.PlaneGeometry(3.42, 1.06));
+    const faceGeo = this.trackGeo(new THREE.PlaneGeometry(2.38, 0.72));
     this.onAirMat = this.trackMat(
       new THREE.MeshBasicMaterial({
         map: this.onAirTexOff,
       })
     );
     const face = new THREE.Mesh(faceGeo, this.onAirMat);
-    face.position.z = 0.235;
+    face.position.z = 0.2;
     signGroup.add(face);
 
-    this.onAirPointLight = new THREE.PointLight('#ff5644', 0, 14, 2);
-    this.onAirPointLight.position.set(0, 3.85, -10.1);
+    this.onAirPointLight = new THREE.PointLight('#ff5644', 0, 13, 2);
+    this.onAirPointLight.position.set(-0.15, 2.55, -10.1);
     this.group.add(this.onAirPointLight);
   }
 
@@ -494,8 +494,8 @@ export class StudioRoom {
 
   private buildDeskHeadphones(): void {
     const hpGroup = new THREE.Group();
-    hpGroup.position.set(-8.6, -0.5, 1.65);
-    hpGroup.rotation.y = 0.52;
+    hpGroup.position.set(-7.1, -0.5, 1.35);
+    hpGroup.rotation.y = 0.48;
     this.group.add(hpGroup);
 
     const leatherMat = this.trackMat(
