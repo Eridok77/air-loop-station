@@ -191,17 +191,18 @@ export function AcademyPage({ controller }: AcademyPageProps) {
     <div className="studio-page-content">
       <div className="page-header-row">
         <div>
-          <h1 className="page-title">GESTURE PERFORMANCE ACADEMY</h1>
+          <span className="page-eyebrow">BEGINNER PERFORMANCE GUIDE</span>
+          <h1 className="page-title">隔空手势演奏学院</h1>
           <p className="page-subtitle">
-            零乐理基础 3 分钟上手指南：看懂 4 个核心隔空手势、跟练 5 步实战通关与 3 首精选跟弹谱例
+            零乐理基础 3 分钟上手：掌握 4 个核心手势、5 步实战打卡与 3 首精选跟弹弦号谱例
           </p>
         </div>
 
         <div className="page-header-actions">
-          <span className="rack-meta-badge">新手进度 {completedCount} / 5</span>
+          <span className="rack-meta-badge">已完成 {completedCount} / 5 关</span>
           <button
             type="button"
-            className="hud-btn active"
+            className="hud-btn primary"
             onClick={() => controller.setActivePage('gesture')}
           >
             <Camera size={13} aria-hidden="true" />
@@ -319,15 +320,15 @@ export function AcademyPage({ controller }: AcademyPageProps) {
                 <div className="preset-card-actions">
                   <button
                     type="button"
-                    className="hud-btn active"
+                    className="hud-btn primary"
                     onClick={() => void handleStartPractice(etude, false)}
                   >
                     <Play size={12} aria-hidden="true" />
-                    <span>载入伴奏去舞台跟弹</span>
+                    <span>去舞台跟弹</span>
                   </button>
                   <button
                     type="button"
-                    className="hud-btn"
+                    className="hud-btn ghost"
                     onClick={() => void handleStartPractice(etude, true)}
                   >
                     <span>先听示范旋律</span>

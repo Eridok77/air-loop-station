@@ -1,54 +1,60 @@
 :root {
-  /* Vintage Analog Hardware Palette (Style 2 — docs/UI_DESIGN.md) */
-  --bg-desk: #16181a;
-  --bg-faceplate: #1d2024;
-  --bg-faceplate-elevated: #25292e;
-  --bg-hud-glass: rgba(22, 24, 27, 0.86);
-  --bg-hud-solid: #1a1d21;
+  /* Quiet-Luxury Vintage Analog Studio Tokens */
+  --bg-desk: #131517;
+  --surface-0: #111316;
+  --surface-1: rgba(23, 25, 29, 0.84);
+  --surface-2: rgba(255, 248, 236, 0.038);
+  --surface-3: rgba(255, 248, 236, 0.072);
+  --surface-elevated: rgba(30, 33, 38, 0.92);
 
+  /* Signature Brass & Warm Tungsten Accents */
   --wood-walnut-mid: #5a3620;
   --wood-walnut-dark: #321d11;
-  --metal-brass: #c8a366;
-  --metal-brass-dim: rgba(200, 163, 102, 0.35);
+  --metal-brass: #cfb07a;
+  --amber-glow: #e8a449;
+  --amber-bright: #ffd694;
+  --amber-soft: rgba(232, 164, 73, 0.13);
+  --amber-ink: #17120b;
 
-  --amber-glow: #f0a545;
-  --amber-bright: #ffd28a;
-  --amber-soft: rgba(240, 165, 69, 0.16);
-  --signal-crimson: #d6453a;
-  --signal-crimson-soft: rgba(214, 69, 58, 0.18);
+  --signal-crimson: #d85247;
+  --signal-crimson-soft: rgba(216, 82, 71, 0.16);
 
-  --text-primary: #e8e1d5;
-  --text-secondary: #9a948a;
-  --text-muted: #6e6961;
+  /* Crisp Typographic Hierarchy */
+  --text-primary: #f1ebe0;
+  --text-secondary: #9c9589;
+  --text-muted: #6c675e;
 
-  --border-subtle: rgba(232, 225, 213, 0.12);
-  --border-strong: rgba(232, 225, 213, 0.22);
-  --border-amber: rgba(240, 165, 69, 0.45);
-  --border-crimson: rgba(214, 69, 58, 0.5);
+  /* Whisper-Quiet Hairlines (Never Heavy Box Borders) */
+  --hairline: rgba(255, 246, 230, 0.07);
+  --hairline-strong: rgba(255, 246, 230, 0.13);
+  --hairline-amber: rgba(232, 164, 73, 0.34);
+  --hairline-crimson: rgba(216, 82, 71, 0.38);
 
   /* Typography */
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
 
-  /* Spacing Scale (4px multiples) */
+  /* Spacing Scale (4px grid) */
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --space-5: 20px;
   --space-6: 24px;
+  --space-7: 32px;
 
-  /* Radii (Restrained Hardware Geometry) */
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
+  /* Restrained Geometry */
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
   --radius-full: 9999px;
 
-  /* Elevation */
-  --shadow-hud: 0 10px 30px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 245, 230, 0.06);
-  --shadow-amber-dot: 0 0 8px rgba(240, 165, 69, 0.7);
-  --shadow-crimson-dot: 0 0 8px rgba(214, 69, 58, 0.75);
+  /* Soft Ambient Elevation */
+  --shadow-float: 0 18px 42px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 246, 232, 0.06);
+  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 246, 232, 0.05);
+  --shadow-amber-dot: 0 0 8px rgba(232, 164, 73, 0.65);
+  --shadow-crimson-dot: 0 0 8px rgba(216, 82, 71, 0.72);
 
   /* Layout */
-  --topbar-height: 48px;
+  --topbar-height: 52px;
 }

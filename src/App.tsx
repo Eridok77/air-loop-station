@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { InputController } from './input/InputController';
 import { StageEngine } from './scene/StageEngine';
+import { CameraViewMode } from './store/types';
 import {
   realtimeTelemetry,
   useWorkstationStore,
@@ -17,12 +18,20 @@ import { GestureLabPage } from './components/GestureLabPage';
 import { AcademyPage } from './components/AcademyPage';
 import { VaultSettingsPage } from './components/VaultSettingsPage';
 
+const STAGE_VIEWS: { id: Exclude<CameraViewMode, 'free'>; label: string; title: string }[] = [
+  { id: 'front', label: 'FRONT', title: '正面居中视角' },
+  { id: 'studio', label: '3/4', title: '3/4 棚拍展示视角' },
+  { id: 'top', label: 'TOP', title: '俯视演奏视角' },
+  { id: 'strings', label: 'STRINGS', title: '右侧 6 弦特写视角' },
+];
+
 export function App() {
   const stageHostRef = useRef<HTMLDivElement | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
 
   const activePage = useWorkstationStore((s) => s.activePage);
   const pageDirection = useWorkstationStore((s) => s.pageDirection);
+  const viewMode = useWorkstationStore((s) => s.viewMode);
   const toastMessage = useWorkstationStore((s) => s.toastMessage);
 
   const controller = useMemo(() => new InputController(), []);
@@ -115,6 +124,26 @@ export function App() {
 
       {/* Stage-Focused Floating Controls (smoothly fade out when viewing full studio pages) */}
       <div className={`stage-hud-layer ${isOverlayPage ? 'hidden' : ''}`}>
+        <div
+          className="camera-preset-strip"
+          role="group"
+          aria-label="3D 多视角切换"
+          title="拖拽桌面空白处可自由环绕，滚轮缩放"
+        >
+          {STAGE_VIEWS.map((vp) => (
+            <button
+              key={vp.id}
+              type="button"
+              className={`cam-preset-btn ${viewMode === vp.id ? 'active' : ''}`}
+              aria-pressed={viewMode === vp.id}
+              title={vp.title}
+              onClick={() => controller.setViewMode(vp.id)}
+            >
+              {vp.label}
+            </button>
+          ))}
+        </div>
+
         <AudioUnlockOverlay controller={controller} />
         <BottomTrackBar controller={controller} />
       </div>

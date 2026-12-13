@@ -106,29 +106,30 @@ export function GestureLabPage({ controller }: GestureLabPageProps) {
     <div className="studio-page-content">
       <div className="page-header-row">
         <div>
-          <h1 className="page-title">GESTURE CALIBRATION LAB</h1>
+          <span className="page-eyebrow">OPTICAL TRACKING &amp; CALIBRATION</span>
+          <h1 className="page-title">隔空手势调试实验室</h1>
           <p className="page-subtitle">
-            实时调试摄像头舒适区、捏合/握拳触发阈值与滤波响应速度，所有改动自动持久化并立即生效
+            微调摄像头舒适区、捏合/握拳触发阈值与平滑响应速度，改动实时生效并自动保存
           </p>
         </div>
 
         <div className="page-header-actions">
           <button
             type="button"
-            className={`hud-btn ${isActive ? 'active' : ''}`}
-            onClick={() => void controller.toggleCamera()}
+            className="hud-btn ghost"
+            onClick={() => controller.resetCalibration()}
           >
-            {isActive ? <CameraOff size={13} aria-hidden="true" /> : <Camera size={13} aria-hidden="true" />}
-            <span>{isActive ? '关闭摄像头' : isLoading ? '模型加载中…' : '开启摄像头调试'}</span>
+            <RotateCcw size={13} aria-hidden="true" />
+            <span>恢复默认</span>
           </button>
 
           <button
             type="button"
-            className="hud-btn"
-            onClick={() => controller.resetCalibration()}
+            className={`hud-btn ${isActive ? 'active' : 'primary'}`}
+            onClick={() => void controller.toggleCamera()}
           >
-            <RotateCcw size={13} aria-hidden="true" />
-            <span>恢复默认校准</span>
+            {isActive ? <CameraOff size={13} aria-hidden="true" /> : <Camera size={13} aria-hidden="true" />}
+            <span>{isActive ? '关闭摄像头' : isLoading ? '模型加载中…' : '开启摄像头调试'}</span>
           </button>
         </div>
       </div>
@@ -169,11 +170,11 @@ export function GestureLabPage({ controller }: GestureLabPageProps) {
                   </p>
                   <button
                     type="button"
-                    className="hud-btn active"
+                    className="hud-btn primary"
                     onClick={() => void controller.toggleCamera()}
                   >
                     <Camera size={13} aria-hidden="true" />
-                    <span>立即开启摄像头</span>
+                    <span>开启摄像头</span>
                   </button>
                 </div>
               )}

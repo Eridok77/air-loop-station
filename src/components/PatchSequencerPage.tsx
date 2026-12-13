@@ -55,29 +55,28 @@ export function PatchSequencerPage({ controller }: PatchSequencerPageProps) {
 
   return (
     <div className="studio-page-content">
-      {/* Top Musical Context Strip */}
       <div className="page-header-row">
         <div>
-          <h1 className="page-title">PATCH &amp; STEP SEQUENCER</h1>
+          <span className="page-eyebrow">STEP SEQUENCER &amp; SYNTHESIS</span>
+          <h1 className="page-title">编曲步进器与音色工坊</h1>
           <p className="page-subtitle">
-            实时编排 16 步鼓点、64 步主音琴弦叠录与模拟合成器音色（与 3D 硬件实时同步）
+            实时编排 16 步鼓点、64 步主音叠录与模拟合成器参数，与 3D 硬件双向同步
           </p>
         </div>
 
         <div className="page-header-actions">
-          <div className="segmented" role="group" aria-label="音乐曲风切换">
+          <select
+            className="hud-select"
+            aria-label="音乐曲风切换"
+            value={genre}
+            onChange={(e) => void controller.setGenre(e.target.value as GenreId)}
+          >
             {GENRE_LIST.map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                className={`segmented-btn ${genre === g.id ? 'active' : ''}`}
-                aria-pressed={genre === g.id}
-                onClick={() => void controller.setGenre(g.id as GenreId)}
-              >
+              <option key={g.id} value={g.id}>
                 {g.label}
-              </button>
+              </option>
             ))}
-          </div>
+          </select>
 
           <select
             className="hud-select"
@@ -129,7 +128,7 @@ export function PatchSequencerPage({ controller }: PatchSequencerPageProps) {
               <div className="rack-actions">
                 <button
                   type="button"
-                  className="hud-btn"
+                  className="hud-btn ghost"
                   onClick={() => controller.resetCurrentDrumGrid()}
                 >
                   <RotateCcw size={12} aria-hidden="true" />
@@ -137,7 +136,7 @@ export function PatchSequencerPage({ controller }: PatchSequencerPageProps) {
                 </button>
                 <button
                   type="button"
-                  className="hud-btn"
+                  className="hud-btn ghost"
                   onClick={() => controller.clearCurrentDrumGrid()}
                 >
                   <Trash2 size={12} aria-hidden="true" />
@@ -183,7 +182,7 @@ export function PatchSequencerPage({ controller }: PatchSequencerPageProps) {
               <div className="rack-actions">
                 <button
                   type="button"
-                  className="hud-btn"
+                  className="hud-btn ghost"
                   disabled={!canUndoOverdub}
                   onClick={() => controller.undoOverdub()}
                 >
@@ -192,7 +191,7 @@ export function PatchSequencerPage({ controller }: PatchSequencerPageProps) {
                 </button>
                 <button
                   type="button"
-                  className="hud-btn"
+                  className="hud-btn ghost"
                   disabled={overdubNoteCount === 0}
                   onClick={() => controller.clearOverdub()}
                 >

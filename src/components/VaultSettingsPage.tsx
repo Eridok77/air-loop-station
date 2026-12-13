@@ -50,9 +50,10 @@ export function VaultSettingsPage({ controller }: VaultSettingsPageProps) {
     <div className="studio-page-content">
       <div className="page-header-row">
         <div>
-          <h1 className="page-title">STUDIO VAULT &amp; PREFERENCES</h1>
+          <span className="page-eyebrow">TRACK LIBRARY &amp; STUDIO PREFERENCES</span>
+          <h1 className="page-title">精选曲库、磁带与渲染设置</h1>
           <p className="page-subtitle">
-            加载精选录音棚场景快照、管理个人混音磁带，以及自定义 3D 渲染画质与棚拍灯光氛围
+            一键加载 12 首风格曲目与示范旋律、回放已录制的混音磁带，以及切换 3D 棚拍灯光氛围
           </p>
         </div>
 
@@ -60,13 +61,13 @@ export function VaultSettingsPage({ controller }: VaultSettingsPageProps) {
           <input
             type="text"
             className="studio-text-input"
-            placeholder="为当前编曲与音色命名保存…"
+            placeholder="为当前编曲命名并保存快照…"
             value={presetName}
             maxLength={28}
             onChange={(e) => setPresetName(e.target.value)}
             aria-label="新工程快照名称"
           />
-          <button type="submit" className="hud-btn active" disabled={!presetName.trim()}>
+          <button type="submit" className="hud-btn primary" disabled={!presetName.trim()}>
             <Save size={13} aria-hidden="true" />
             <span>保存快照</span>
           </button>
@@ -121,7 +122,7 @@ export function VaultSettingsPage({ controller }: VaultSettingsPageProps) {
                   <div className="preset-card-actions">
                     <button
                       type="button"
-                      className="hud-btn active"
+                      className="hud-btn primary"
                       onClick={() => {
                         void controller.applySessionPreset(p, true);
                         controller.setActivePage('stage');
@@ -132,15 +133,15 @@ export function VaultSettingsPage({ controller }: VaultSettingsPageProps) {
                     </button>
                     <button
                       type="button"
-                      className="hud-btn"
+                      className="hud-btn ghost"
                       onClick={() => void controller.applySessionPreset(p, true)}
                     >
-                      <span>仅试听</span>
+                      <span>试听</span>
                     </button>
                     {!p.builtIn && (
                       <button
                         type="button"
-                        className="hud-btn icon-only"
+                        className="hud-btn ghost icon-only"
                         aria-label={`删除快照 ${p.name}`}
                         onClick={() => controller.deleteUserPreset(p.id)}
                       >
@@ -214,7 +215,7 @@ export function VaultSettingsPage({ controller }: VaultSettingsPageProps) {
               <h2 className="rack-title">3D STUDIO RENDER &amp; LIGHTING</h2>
               <button
                 type="button"
-                className="hud-btn"
+                className="hud-btn ghost"
                 onClick={() => controller.resetRenderPrefs()}
               >
                 <RotateCcw size={12} aria-hidden="true" />
