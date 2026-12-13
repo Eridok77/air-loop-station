@@ -1,12 +1,16 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Circle,
+  Disc3,
   Download,
+  Pause,
   Play,
   RotateCcw,
   Save,
   Sparkles,
   Trash2,
+  Upload,
+  X,
 } from 'lucide-react';
 import { GENRE_LIST } from '../audio/presets';
 import { BUILTIN_SESSION_PRESETS } from '../audio/sessionSnapshots';
@@ -20,23 +24,36 @@ interface VaultSettingsPageProps {
 
 const LIGHTING_MOODS: { id: LightingMood; label: string; desc: string }[] = [
   { id: 'tungsten', label: '暖钨丝棚拍', desc: '经典模拟录音棚暖光（推荐）' },
-  { id: 'midnight', label: '深夜暗房', desc: '低压暗调氛围，突显琥珀 VU 背光' },
-  { id: 'daylight', label: '自然光工作台', desc: '通透中性白光，细节纹理最清晰' },
+  { id: 'midnight', label: '深夜暗房', desc: '低压暗调氛围，突显琥珀背光' },
+  { id: 'daylight', label: '自然光工作台', desc: '通透中性白光，细节最清晰' },
 ];
+
+function formatTime(sec: number): string {
+  const s = Math.max(0, Math.floor(sec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+}
 
 export function VaultSettingsPage({ controller }: VaultSettingsPageProps) {
   const userPresets = useWorkstationStore((s) => s.userPresets);
   const recordedTakes = useWorkstationStore((s) => s.recordedTakes);
   const renderPrefs = useWorkstationStore((s) => s.renderPrefs);
   const isRecordingMix = useWorkstationStore((s) => s.isRecordingMix);
+  const ext = useWorkstationStore((s) => s.externalTrack);
 
   const [presetName, setPresetName] = useState('');
-  const [genreFilter, setGenreFilter] = useState<'all' | GenreId>('all');
+  const [genreFilter, setGenreFilter] = useState<'all' | 'pop' | GenreId>('all');
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const allPresets = [...userPresets, ...BUILTIN_SESSION_PRESETS];
+  const popCount = allPresets.filter((p) => p.category === 'pop').length;
   const filteredPresets =
     genreFilter === 'all'
       ? allPresets
+      : genreFilter === 'pop'
+      ? allPresets.filter((p) => p.category === 'pop')
       : allPresets.filter((p) => p.genre === genreFilter);
 
   const handleSavePreset = (e: React.FormEvent) => {
@@ -46,14 +63,24 @@ export function VaultSettingsPage({ controller }: VaultSettingsPageProps) {
     setPresetName('');
   };
 
+  const handlePickedFiles = (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    const file = files[0];
+    if (!file.type.startsWith('audio/') && !/\.(mp3|wav|m4a|ogg|flac|aac)$/i.test(file.name)) {
+      workstationStore.showToast('请选择 MP3 / WAV / M4A / OGG 音频文件');
+      return;
+    }
+    void controller.importExternalSong(file);
+  };
+
   return (
     <div className="studio-page-content">
       <div className="page-header-row">
         <div>
-          <span className="page-eyebrow">TRACK LIBRARY &amp; STUDIO PREFERENCES</span>
-          <h1 className="page-title">精选曲库、磁带与渲染设置</h1>
+          <span className="page-eyebrow">POP LIBRARY · EXTERNAL DECK · STUDIO SETTINGS</span>
+          <h1 className="page-title">流行曲库、外部音频台与录音棚设置</h1>
           <p className="page-subtitle">
-            一键加载 12 首风格曲目与示范旋律、回放已录制的混音磁带，以及切换 3D 棚拍灯光氛围
+            导入本地任意流行音乐用隔空手势实时混音，或一键加载 18 首内置流行金曲与风格伴奏
           </p>
         </div>
 
@@ -74,12 +101,167 @@ export function VaultSettingsPage({ controller }: VaultSettingsPageProps) {
         </form>
       </div>
 
+      {/* Featured External Pop Song Deck (Drag & Drop Any MP3/WAV/M4A into Analog Bus!) */}
+      <section className="rack-card">
+        <div className="rack-card-header">
+          <div className="rack-card-title-group">
+            <h2 className="rack-title">EXTERNAL POP SONG DECK（外部流行音乐实时混音台）</h2>
+            <span className="rack-meta-badge">直通左手滤波 · 握拳 DROP · 模拟 VU 表</span>
+          </div>
+
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac"
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              handlePickedFiles(e.target.files);
+              e.target.value = '';
+            }}
+          />
+
+          <div className="rack-actions">
+            <button
+              type="button"
+              className="hud-btn primary"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Upload size={13} aria-hidden="true" />
+              <span>{ext.loaded ? '更换流行歌曲' : '导入本地流行歌 (MP3 / WAV / M4A)'}</span>
+            </button>
+          </div>
+        </div>
+
+        {!ext.loaded ? (
+          <div
+            className={`dropzone-box ${isDraggingFile ? 'dragging' : ''}`}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDraggingFile(true);
+            }}
+            onDragLeave={() => setIsDraggingFile(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDraggingFile(false);
+              handlePickedFiles(e.dataTransfer.files);
+            }}
+            onClick={() => fileInputRef.current?.click()}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
+          >
+            <Disc3 size={24} aria-hidden="true" />
+            <div>
+              <strong>把你喜欢的流行音乐拖到这里，或点击选择本地音频文件</strong>
+              <p>
+                导入后音频完全在浏览器本地解码，不会上传服务器；可直接用左手隔空拉低通滤波与握拳 Beat Drop，右手拨 6 根铜弦即兴伴奏！
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="ext-deck-active">
+            <div className="ext-deck-top">
+              <div className="ext-deck-title-wrap">
+                <Disc3
+                  size={18}
+                  className={ext.isPlaying ? 'spin-slow' : ''}
+                  aria-hidden="true"
+                />
+                <div>
+                  <strong className="ext-deck-title">{ext.title}</strong>
+                  <span className="ext-deck-time">
+                    {formatTime(ext.currentTimeSec)} / {formatTime(ext.durationSec)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="rack-actions">
+                <button
+                  type="button"
+                  className="hud-btn primary"
+                  onClick={() => void controller.toggleExternalSongPlayback()}
+                >
+                  {ext.isPlaying ? <Pause size={12} aria-hidden="true" /> : <Play size={12} aria-hidden="true" />}
+                  <span>{ext.isPlaying ? '暂停' : '播放'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className={`hud-btn ${ext.soloMode ? 'active' : ''}`}
+                  onClick={() => controller.toggleExternalSoloMode()}
+                  title="切换是否静音内置鼓/贝斯"
+                >
+                  <span>{ext.soloMode ? '纯流行歌模式' : '叠加内置 Loop'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="hud-btn"
+                  onClick={() => controller.setActivePage('stage')}
+                >
+                  <span>去 3D 舞台混音</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="hud-btn ghost icon-only"
+                  aria-label="弹出外部音频"
+                  title="弹出外部音频并恢复内置伴奏"
+                  onClick={() => controller.ejectExternalSong()}
+                >
+                  <X size={13} aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <div className="ext-deck-sliders">
+              <label className="studio-slider-row">
+                <div className="studio-slider-meta">
+                  <span>播放进度</span>
+                  <span>
+                    {formatTime(ext.currentTimeSec)} / {formatTime(ext.durationSec)}
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={Math.max(1, ext.durationSec)}
+                  step={0.5}
+                  value={ext.currentTimeSec}
+                  onChange={(e) => controller.seekExternalSong(Number(e.target.value))}
+                />
+              </label>
+
+              <label className="studio-slider-row">
+                <div className="studio-slider-meta">
+                  <span>外部音轨电平</span>
+                  <span>{Math.round(ext.volume * 100)}%</span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.02}
+                  value={ext.volume}
+                  onChange={(e) => controller.setExternalSongVolume(Number(e.target.value))}
+                />
+              </label>
+            </div>
+          </div>
+        )}
+      </section>
+
       <div className="studio-grid-2col">
-        {/* Left: Curated Snapshots + User Saved Presets */}
+        {/* Left: 18 Curated Pop & Studio Tracks */}
         <div className="studio-stack">
           <section className="rack-card">
             <div className="rack-card-header">
-              <h2 className="rack-title">STUDIO TRACK LIBRARY（12 首曲库 + 自定义快照）</h2>
+              <h2 className="rack-title">TRACK LIBRARY（内置流行金曲致敬 + 风格曲库）</h2>
               <span className="rack-meta-badge">{filteredPresets.length} TRACKS</span>
             </div>
 
@@ -90,6 +272,13 @@ export function VaultSettingsPage({ controller }: VaultSettingsPageProps) {
                 onClick={() => setGenreFilter('all')}
               >
                 全部 ({allPresets.length})
+              </button>
+              <button
+                type="button"
+                className={`hud-btn ${genreFilter === 'pop' ? 'active' : ''}`}
+                onClick={() => setGenreFilter('pop')}
+              >
+                流行金曲 ({popCount})
               </button>
               {GENRE_LIST.map((g) => (
                 <button
@@ -165,15 +354,15 @@ export function VaultSettingsPage({ controller }: VaultSettingsPageProps) {
                 className={`hud-btn ${isRecordingMix ? 'recording' : ''}`}
                 onClick={() => void controller.toggleMixRecording()}
               >
-                <Circle size={11} fill="currentColor" aria-hidden="true" />
+                <Circle size={10} fill="currentColor" aria-hidden="true" />
                 <span>{isRecordingMix ? '停止并入库' : '录制新磁带'}</span>
               </button>
             </div>
 
             {recordedTakes.length === 0 ? (
               <div className="vault-empty">
-                <Sparkles size={20} aria-hidden="true" />
-                <p>当前会话尚未录制混音磁带。点击顶栏或右上角「录制新磁带」，停止后将自动下载 .webm 并留存在此随时回放。</p>
+                <Sparkles size={18} aria-hidden="true" />
+                <p>点击「REC」或「录制新磁带」即可录下整场混音（含导入的流行歌与 6 弦即兴），停止后自动下载 .webm 并留存在此试听。</p>
               </div>
             ) : (
               <div className="tape-list">
@@ -187,17 +376,13 @@ export function VaultSettingsPage({ controller }: VaultSettingsPageProps) {
                     </div>
                     <audio controls src={take.url} className="tape-audio-player" />
                     <div className="tape-actions">
-                      <a
-                        href={take.url}
-                        download={take.filename}
-                        className="hud-btn"
-                      >
+                      <a href={take.url} download={take.filename} className="hud-btn">
                         <Download size={12} aria-hidden="true" />
                         <span>下载</span>
                       </a>
                       <button
                         type="button"
-                        className="hud-btn icon-only"
+                        className="hud-btn ghost icon-only"
                         aria-label="移除该录音带"
                         onClick={() => workstationStore.removeRecordedTake(take.id)}
                       >
@@ -225,7 +410,7 @@ export function VaultSettingsPage({ controller }: VaultSettingsPageProps) {
 
             <div className="prefs-stack">
               <div className="pref-block">
-                <span className="pref-label">棚拍灯光氛围（实时生效）</span>
+                <span className="pref-label">录音棚灯光氛围（实时生效）</span>
                 <div className="mood-grid">
                   {LIGHTING_MOODS.map((m) => (
                     <button

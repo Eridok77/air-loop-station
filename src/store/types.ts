@@ -95,7 +95,8 @@ export interface SavedSessionPreset {
   name: string;
   description: string;
   builtIn?: boolean;
-  difficulty?: '新手推荐' | '进阶律动' | '氛围自由';
+  category?: 'studio' | 'pop';
+  difficulty?: '新手推荐' | '进阶律动' | '氛围自由' | '流行金曲';
   genre: GenreId;
   scale: ScaleId;
   bpm: number;
@@ -103,6 +104,16 @@ export interface SavedSessionPreset {
   patch: SynthPatchState;
   tracks: Record<TrackId, { active: boolean; pattern: PatternIndex }>;
   demoLeadNotes?: DemoLeadStep[];
+}
+
+export interface ExternalTrackState {
+  loaded: boolean;
+  title: string;
+  isPlaying: boolean;
+  currentTimeSec: number;
+  durationSec: number;
+  volume: number; // 0..1
+  soloMode: boolean; // When true, mutes built-in drums/bass/chords so user jams over the pop song
 }
 
 export interface WorkstationState {
@@ -122,6 +133,7 @@ export interface WorkstationState {
   tracks: Record<TrackId, TrackState>;
   fx: FxState;
   patch: SynthPatchState;
+  externalTrack: ExternalTrackState;
   calibration: GestureCalibration;
   renderPrefs: RenderPreferences;
   recordedTakes: RecordedTake[];

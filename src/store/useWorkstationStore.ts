@@ -5,6 +5,7 @@ import {
   CameraViewMode,
   DEFAULT_CALIBRATION,
   DEFAULT_RENDER_PREFS,
+  ExternalTrackState,
   FxState,
   GenreId,
   GestureCalibration,
@@ -83,6 +84,15 @@ const initialState: WorkstationState = {
     leadRelease: 1.15,
     delayWet: 0.22,
     swing: 0.04,
+  },
+  externalTrack: {
+    loaded: false,
+    title: '',
+    isPlaying: false,
+    currentTimeSec: 0,
+    durationSec: 0,
+    volume: 0.85,
+    soloMode: true,
   },
   calibration:
     typeof window !== 'undefined'
@@ -258,6 +268,16 @@ export const workstationStore = {
       ...prev,
       patch: {
         ...prev.patch,
+        ...partial,
+      },
+    }));
+  },
+
+  setExternalTrack(partial: Partial<ExternalTrackState>) {
+    setState((prev) => ({
+      ...prev,
+      externalTrack: {
+        ...prev.externalTrack,
         ...partial,
       },
     }));

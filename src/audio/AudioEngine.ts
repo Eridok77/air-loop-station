@@ -12,11 +12,14 @@ import { DrumStep, GENRE_PRESETS } from './presets';
 import { SCALES } from './scales';
 import { OverdubLooper, OverdubNote } from './OverdubLooper';
 import { FinishedRecording, MixRecorder } from './MixRecorder';
+import { ExternalTrackDeck } from './ExternalTrackDeck';
 
 export interface AudioEngineCallbacks {
   onStepChange: (stepIndex: number, beatIndex: number) => void;
   onOverdubPluckVisual: (stringIndex: number, velocity: number) => void;
   onOverdubMetaChange: (count: number, canUndo: boolean) => void;
+  onExternalTrackTime: (currentSec: number, durationSec: number) => void;
+  onExternalTrackPlayState: (isPlaying: boolean) => void;
 }
 
 const TOTAL_STEPS = 64;
@@ -66,6 +69,7 @@ export class AudioEngine {
 
   private looper = new OverdubLooper();
   private recorder = new MixRecorder();
+  private externalDeck: ExternalTrackDeck;
   private getState: () => WorkstationState;
   private callbacks: AudioEngineCallbacks;
   private lastVoiceTime = new Map<string, number>();
@@ -76,6 +80,10 @@ export class AudioEngine {
   constructor(getState: () => WorkstationState, callbacks: AudioEngineCallbacks) {
     this.getState = getState;
     this.callbacks = callbacks;
+    this.externalDeck = new ExternalTrackDeck({
+      onTimeUpdate: (cur, dur) => this.callbacks.onExternalTrackTime(cur, dur),
+      onPlayStateChange: (playing) => this.callbacks.onExternalTrackPlayState(playing),
+    });
   }
 
   private safeTime(voiceKey: string, requestedTime?: number, minGapSec = 0.002): number {
@@ -174,6 +182,9 @@ export class AudioEngine {
     this.backingBus.connect(this.beatDropGain);
     this.beatDropGain.connect(this.masterFilter);
     this.backingBus.connect(this.inputMeter);
+
+    // Connect External Pop Song Deck right into backingBus so Left-Hand Filter/Drop & VU meters work on ANY pop song!
+    this.externalDeck.connectToBus(this.backingBus);
 
     this.leadBus.connect(this.inputMeter);
     this.leadBus.connect(this.masterFilter);
@@ -577,6 +588,34 @@ export class AudioEngine {
     }
   }
 
+  async loadExternalAudioFile(file: File): Promise<string> {
+    await this.ensureStarted();
+    const title = await this.externalDeck.loadFile(file);
+    this.externalDeck.setVolume(this.getState().externalTrack.volume);
+    return title;
+  }
+
+  async playExternalTrack(): Promise<void> {
+    await this.ensureStarted();
+    await this.externalDeck.play();
+  }
+
+  pauseExternalTrack(): void {
+    this.externalDeck.pause();
+  }
+
+  seekExternalTrack(seconds: number): void {
+    this.externalDeck.seek(seconds);
+  }
+
+  setExternalTrackVolume(norm: number): void {
+    this.externalDeck.setVolume(norm);
+  }
+
+  unloadExternalTrack(): void {
+    this.externalDeck.unload();
+  }
+
   dispose(): void {
     const transport = Tone.getTransport();
     if (this.stepEventId !== null) {
@@ -584,6 +623,7 @@ export class AudioEngine {
       this.stepEventId = null;
     }
     transport.stop();
+    this.externalDeck.dispose();
     this.recorder.dispose();
     if (this.initialized) {
       this.kick.dispose();

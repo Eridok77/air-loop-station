@@ -4,7 +4,6 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {
   CameraViewMode,
   KnobId,
@@ -19,6 +18,7 @@ import {
 } from './ProceduralMaterials';
 import { HardwareModel, ToggleId } from './HardwareModel';
 import { SpatialReticles } from './SpatialReticles';
+import { StudioRoom } from './StudioRoom';
 
 export interface StageInteractionCallbacks {
   onPowerToggle: () => void;
@@ -39,15 +39,15 @@ interface CameraPreset {
 }
 
 const CAMERA_PRESETS: Record<Exclude<CameraViewMode, 'free'>, CameraPreset> = {
-  // Default straight-on symmetric ergonomic view with generous top-left & perimeter margin
+  // Centered ergonomic producer-seat view framing both the hardware & full recording studio behind it
   front: {
-    pos: new THREE.Vector3(0.0, 9.6, 12.8),
-    target: new THREE.Vector3(0.0, 0.35, 0.22),
+    pos: new THREE.Vector3(0.0, 7.55, 14.35),
+    target: new THREE.Vector3(0.0, 0.85, -0.35),
   },
-  // Classic 3/4 angled studio product showcase view (fully framed, zero corner clipping)
+  // Classic 3/4 angled studio showcase framing speakers, tape machine & console
   studio: {
-    pos: new THREE.Vector3(-4.2, 9.2, 12.8),
-    target: new THREE.Vector3(0.15, 0.3, 0.15),
+    pos: new THREE.Vector3(-4.5, 7.6, 13.8),
+    target: new THREE.Vector3(0.3, 0.8, -0.3),
   },
   // Flat overhead performance view for precision strumming and touch
   top: {
@@ -81,11 +81,9 @@ export class StageEngine {
   private mats: ProceduralMaterialSet;
   public readonly hardware: HardwareModel;
   private reticles: SpatialReticles;
+  private studioRoom: StudioRoom;
   private lastLightingMood: string = '';
   private lastPixelRatioCap = 2;
-
-  private roomGeos: THREE.BufferGeometry[] = [];
-  private roomMats: THREE.Material[] = [];
 
   private rafId: number | null = null;
   private lastTime = 0;
@@ -140,17 +138,17 @@ export class StageEngine {
     // 2. Scene & Studio Softbox PMREM Environment
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#131416');
-    this.scene.fog = new THREE.Fog('#131416', 17, 36);
+    this.scene.fog = new THREE.Fog('#131416', 25, 52);
     this.envTexture = createStudioEnvironment(this.renderer);
     this.scene.environment = this.envTexture;
 
-    // 3. Telephoto-style Studio Camera + Non-Conflicting OrbitControls
+    // 3. Studio Producer-Seat Camera + Non-Conflicting OrbitControls
     const initialMode = this.getState().viewMode;
     const initialPreset =
       initialMode === 'free' ? CAMERA_PRESETS.front : CAMERA_PRESETS[initialMode];
     this.lastPresetMode = initialMode;
 
-    this.camera = new THREE.PerspectiveCamera(31, initW / initH, 0.1, 70);
+    this.camera = new THREE.PerspectiveCamera(33, initW / initH, 0.1, 80);
     this.camera.position.copy(initialPreset.pos);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -194,9 +192,10 @@ export class StageEngine {
     this.rearLamp.position.set(7.6, 2.8, -5.8);
     this.scene.add(this.rearLamp);
 
-    // 5. Materials, Studio Desk & Background Atmosphere
+    // 5. Materials & Full Immersive 3D Recording Studio Room
     this.mats = createProceduralMaterials();
-    this.buildStudioDeskAndAtmosphere();
+    this.studioRoom = new StudioRoom(this.mats);
+    this.scene.add(this.studioRoom.group);
 
     // 6. Hardware Assembly & Restrained Optical Reticles
     this.hardware = new HardwareModel(this.mats);
@@ -225,81 +224,6 @@ export class StageEngine {
 
     this.lastTime = performance.now();
     this.loop(this.lastTime);
-  }
-
-  /**
-   * Builds a grounded matte dark-slate architectural desk slab with chamfered edges
-   * and a subtle warm wood studio equipment rack silhouette in the distant background.
-   */
-  private buildStudioDeskAndAtmosphere(): void {
-    // Grounded thick beveled matte slate studio desk top
-    const deskGeo = new RoundedBoxGeometry(22.5, 0.48, 12.8, 3, 0.06);
-    this.roomGeos.push(deskGeo);
-    const desk = new THREE.Mesh(deskGeo, this.mats.deskSlate);
-    desk.position.set(0.4, -0.8, 0.4);
-    desk.receiveShadow = true;
-    this.scene.add(desk);
-
-    // Distant studio dark floor / back wall plane
-    const bgMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#141312'),
-      roughness: 0.95,
-      metalness: 0.02,
-    });
-    this.roomMats.push(bgMat);
-
-    const floorGeo = new THREE.PlaneGeometry(70, 50);
-    floorGeo.rotateX(-Math.PI / 2);
-    this.roomGeos.push(floorGeo);
-    const floor = new THREE.Mesh(floorGeo, bgMat);
-    floor.position.set(0, -4.5, 0);
-    this.scene.add(floor);
-
-    // Tasteful out-of-focus studio outboard walnut rack silhouette in upper-left background
-    const rackWoodMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#2c1c12'),
-      roughness: 0.72,
-      metalness: 0.05,
-    });
-    const rackFaceMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#18191c'),
-      roughness: 0.55,
-      metalness: 0.5,
-    });
-    const pilotLedMat = new THREE.MeshBasicMaterial({
-      color: new THREE.Color('#f0a545'),
-    });
-    this.roomMats.push(rackWoodMat, rackFaceMat, pilotLedMat);
-
-    const rackBodyGeo = new RoundedBoxGeometry(8.5, 4.2, 2.2, 2, 0.06);
-    const rackFaceGeo = new THREE.BoxGeometry(7.9, 1.5, 0.12);
-    const pilotGeo = new THREE.SphereGeometry(0.08, 10, 10);
-    this.roomGeos.push(rackBodyGeo, rackFaceGeo, pilotGeo);
-
-    const rackGroup = new THREE.Group();
-    rackGroup.position.set(-7.6, 0.9, -9.8);
-    rackGroup.rotation.y = 0.24;
-
-    const rackShell = new THREE.Mesh(rackBodyGeo, rackWoodMat);
-    rackGroup.add(rackShell);
-
-    const rackFace = new THREE.Mesh(rackFaceGeo, rackFaceMat);
-    rackFace.position.set(0, 0.65, 1.1);
-    rackGroup.add(rackFace);
-
-    const pilotLed = new THREE.Mesh(pilotGeo, pilotLedMat);
-    pilotLed.position.set(2.9, 0.75, 1.18);
-    rackGroup.add(pilotLed);
-
-    this.scene.add(rackGroup);
-
-    // Subtle vintage speaker cabinet silhouette in rear-right
-    const cabGeo = new RoundedBoxGeometry(7.2, 5.2, 2.6, 2, 0.08);
-    this.roomGeos.push(cabGeo);
-    const cab = new THREE.Mesh(cabGeo, rackWoodMat);
-    cab.position.set(4.5, 1.2, -11.4);
-    cab.rotation.y = -0.18;
-    this.scene.add(cab);
   }
 
   private bindEvents(): void {
@@ -575,7 +499,7 @@ export class StageEngine {
     const width = Math.max(1, this.container.clientWidth);
     const height = Math.max(1, this.container.clientHeight);
     this.camera.aspect = width / height;
-    this.camera.fov = width / height < 1.15 ? 44 : 31;
+    this.camera.fov = width / height < 1.15 ? 45 : 33;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(width, height);
     this.composer.setSize(width, height);
@@ -664,6 +588,7 @@ export class StageEngine {
 
     this.hardware.update(dt, state, this.telemetry);
     this.reticles.update(dt, this.telemetry, state.fx.filterNorm, state.fx.beatDrop);
+    this.studioRoom.update(dt, state);
 
     this.composer.render();
   };
@@ -680,8 +605,7 @@ export class StageEngine {
     this.controls.dispose();
     this.hardware.dispose();
     this.reticles.dispose();
-    this.roomGeos.forEach((g) => g.dispose());
-    this.roomMats.forEach((m) => m.dispose());
+    this.studioRoom.dispose();
     this.mats.dispose();
     this.envTexture.dispose();
     this.composer.dispose();

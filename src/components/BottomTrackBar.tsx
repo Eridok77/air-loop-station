@@ -1,4 +1,4 @@
-import { RotateCcw, Trash2 } from 'lucide-react';
+import { Disc3, Pause, Play, RotateCcw, Trash2 } from 'lucide-react';
 import { GENRE_LIST } from '../audio/presets';
 import { InputController } from '../input/InputController';
 import { GenreId, TrackId } from '../store/types';
@@ -21,9 +21,25 @@ export function BottomTrackBar({ controller }: BottomTrackBarProps) {
   const canUndoOverdub = useWorkstationStore((s) => s.canUndoOverdub);
   const isOverdubbing = useWorkstationStore((s) => s.isOverdubbing);
   const beatDrop = useWorkstationStore((s) => s.fx.beatDrop);
+  const ext = useWorkstationStore((s) => s.externalTrack);
 
   return (
     <div className="bottom-status-strip" role="region" aria-label="Loop 音轨快捷状态">
+      {ext.loaded && (
+        <>
+          <button
+            type="button"
+            className={`hud-btn ${ext.isPlaying ? 'active' : ''}`}
+            onClick={() => void controller.toggleExternalSongPlayback()}
+            title={`外部流行歌：${ext.title}（点击播放/暂停）`}
+          >
+            <Disc3 size={13} className={ext.isPlaying ? 'spin-slow' : ''} aria-hidden="true" />
+            <span className="ext-dock-label">{ext.title}</span>
+            {ext.isPlaying ? <Pause size={11} aria-hidden="true" /> : <Play size={11} aria-hidden="true" />}
+          </button>
+          <span className="strip-divider" aria-hidden="true" />
+        </>
+      )}
       <select
         className="hud-select"
         aria-label="快捷切换 6 套曲风"

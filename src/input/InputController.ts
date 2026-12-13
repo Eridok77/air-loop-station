@@ -41,6 +41,12 @@ export class InputController {
       onOverdubMetaChange: (count, canUndo) => {
         workstationStore.setOverdubMeta(count, canUndo);
       },
+      onExternalTrackTime: (currentTimeSec, durationSec) => {
+        workstationStore.setExternalTrack({ currentTimeSec, durationSec });
+      },
+      onExternalTrackPlayState: (isPlaying) => {
+        workstationStore.setExternalTrack({ isPlaying });
+      },
     });
 
     this.handTracker = new HandTracker({
@@ -323,6 +329,76 @@ export class InputController {
 
   setViewMode(mode: CameraViewMode): void {
     workstationStore.setViewMode(mode);
+  }
+
+  async importExternalSong(file: File): Promise<void> {
+    const title = await this.audio.loadExternalAudioFile(file);
+    workstationStore.setPoweredOn(true);
+    const soloMode = workstationStore.getState().externalTrack.soloMode;
+    workstationStore.setExternalTrack({
+      loaded: true,
+      title,
+      isPlaying: true,
+    });
+    if (soloMode) {
+      // Mute built-in drums/bass/chords so user hears the pop song cleanly + can jam on 6 strings & DJ FX
+      (['drums', 'bass', 'chords'] as TrackId[]).forEach((tid) => {
+        const cur = workstationStore.getState().tracks[tid];
+        workstationStore.setTrackState(tid, false, cur.pattern);
+      });
+    }
+    workstationStore.showToast(`EXTERNAL DECK · ${title}`);
+  }
+
+  async toggleExternalSongPlayback(): Promise<void> {
+    const ext = workstationStore.getState().externalTrack;
+    if (!ext.loaded) return;
+    if (ext.isPlaying) {
+      this.audio.pauseExternalTrack();
+    } else {
+      await this.audio.playExternalTrack();
+    }
+  }
+
+  seekExternalSong(sec: number): void {
+    this.audio.seekExternalTrack(sec);
+  }
+
+  setExternalSongVolume(norm: number): void {
+    const v = Math.max(0, Math.min(1, norm));
+    workstationStore.setExternalTrack({ volume: v });
+    this.audio.setExternalTrackVolume(v);
+  }
+
+  toggleExternalSoloMode(): void {
+    const nextSolo = !workstationStore.getState().externalTrack.soloMode;
+    workstationStore.setExternalTrack({ soloMode: nextSolo });
+    if (workstationStore.getState().externalTrack.loaded) {
+      (['drums', 'bass', 'chords'] as TrackId[]).forEach((tid) => {
+        const cur = workstationStore.getState().tracks[tid];
+        workstationStore.setTrackState(tid, !nextSolo, cur.pattern);
+      });
+    }
+    workstationStore.showToast(
+      nextSolo ? '纯外部流行歌模式（内置鼓/贝斯已静音）' : '混音叠加模式（外部歌 + 内置 Loop 共鸣）'
+    );
+  }
+
+  ejectExternalSong(): void {
+    this.audio.unloadExternalTrack();
+    workstationStore.setExternalTrack({
+      loaded: false,
+      title: '',
+      isPlaying: false,
+      currentTimeSec: 0,
+      durationSec: 0,
+    });
+    // Restore built-in tracks when ejecting external song
+    (['drums', 'bass', 'chords'] as TrackId[]).forEach((tid) => {
+      const cur = workstationStore.getState().tracks[tid];
+      workstationStore.setTrackState(tid, true, cur.pattern);
+    });
+    workstationStore.showToast('已弹出外部音频，恢复内置 Loop');
   }
 
   async toggleCamera(): Promise<void> {
