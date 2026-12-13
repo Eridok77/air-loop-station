@@ -1,5 +1,6 @@
 import { AudioEngine } from '../audio/AudioEngine';
 import { GENRE_PRESETS } from '../audio/presets';
+import { LEAD_INSTRUMENTS } from '../audio/instruments';
 import { HandTracker } from '../vision/HandTracker';
 import {
   AppPageId,
@@ -9,6 +10,7 @@ import {
   GestureCalibration,
   HandFrameState,
   KnobId,
+  LeadInstrumentId,
   PatternIndex,
   RenderPreferences,
   SavedSessionPreset,
@@ -201,6 +203,23 @@ export class InputController {
     workstationStore.showToast(next ? 'AUTO-QUANTIZE 1/16 ON' : 'QUANTIZE FREE');
   }
 
+  async selectLeadInstrument(instrumentId: LeadInstrumentId): Promise<void> {
+    await this.ensureAudioUnlocked(false);
+    const spec = LEAD_INSTRUMENTS[instrumentId];
+    const nextPatch: Partial<SynthPatchState> = {
+      leadInstrument: instrumentId,
+      leadOscType: spec.defaultOsc,
+      leadAttack: spec.attack,
+      leadDecay: spec.decay,
+      leadRelease: spec.release,
+    };
+    workstationStore.setPatch(nextPatch);
+    this.audio.applyPatch(nextPatch);
+    // Audition a quick warm chordal string pluck so the user immediately hears the new instrument!
+    this.audio.pluckString(3, 0.78, false);
+    workstationStore.showToast(`INSTRUMENT · ${spec.name} (${spec.enName})`);
+  }
+
   async updatePatch(partial: Partial<SynthPatchState>): Promise<void> {
     await this.ensureAudioUnlocked(false);
     workstationStore.setPatch(partial);
@@ -231,9 +250,14 @@ export class InputController {
     workstationStore.setScale(preset.scale);
     workstationStore.setFx(preset.fx);
     workstationStore.setPatch(preset.patch);
-    (['drums', 'bass', 'chords', 'lead'] as TrackId[]).forEach((tid) => {
+    (['drums', 'bass', 'chords', 'arp', 'perc', 'lead'] as TrackId[]).forEach((tid) => {
       const cfg = preset.tracks[tid];
-      if (cfg) workstationStore.setTrackState(tid, cfg.active, cfg.pattern);
+      if (cfg) {
+        workstationStore.setTrackState(tid, cfg.active, cfg.pattern);
+      } else {
+        // Default ARP & PERC on when loading tracks that didn't explicitly override them
+        workstationStore.setTrackState(tid, true, 0);
+      }
     });
 
     this.audio.applyGenreTimbres(preset.genre);
@@ -266,6 +290,8 @@ export class InputController {
         drums: { active: s.tracks.drums.active, pattern: s.tracks.drums.pattern },
         bass: { active: s.tracks.bass.active, pattern: s.tracks.bass.pattern },
         chords: { active: s.tracks.chords.active, pattern: s.tracks.chords.pattern },
+        arp: { active: s.tracks.arp.active, pattern: s.tracks.arp.pattern },
+        perc: { active: s.tracks.perc.active, pattern: s.tracks.perc.pattern },
         lead: { active: s.tracks.lead.active, pattern: s.tracks.lead.pattern },
       },
     };
@@ -341,8 +367,7 @@ export class InputController {
       isPlaying: true,
     });
     if (soloMode) {
-      // Mute built-in drums/bass/chords so user hears the pop song cleanly + can jam on 6 strings & DJ FX
-      (['drums', 'bass', 'chords'] as TrackId[]).forEach((tid) => {
+      (['drums', 'bass', 'chords', 'arp', 'perc'] as TrackId[]).forEach((tid) => {
         const cur = workstationStore.getState().tracks[tid];
         workstationStore.setTrackState(tid, false, cur.pattern);
       });
@@ -374,7 +399,7 @@ export class InputController {
     const nextSolo = !workstationStore.getState().externalTrack.soloMode;
     workstationStore.setExternalTrack({ soloMode: nextSolo });
     if (workstationStore.getState().externalTrack.loaded) {
-      (['drums', 'bass', 'chords'] as TrackId[]).forEach((tid) => {
+      (['drums', 'bass', 'chords', 'arp', 'perc'] as TrackId[]).forEach((tid) => {
         const cur = workstationStore.getState().tracks[tid];
         workstationStore.setTrackState(tid, !nextSolo, cur.pattern);
       });
@@ -394,7 +419,7 @@ export class InputController {
       durationSec: 0,
     });
     // Restore built-in tracks when ejecting external song
-    (['drums', 'bass', 'chords'] as TrackId[]).forEach((tid) => {
+    (['drums', 'bass', 'chords', 'arp', 'perc'] as TrackId[]).forEach((tid) => {
       const cur = workstationStore.getState().tracks[tid];
       workstationStore.setTrackState(tid, true, cur.pattern);
     });

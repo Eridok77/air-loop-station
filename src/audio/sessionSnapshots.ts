@@ -23,6 +23,7 @@ export const BUILTIN_SESSION_PRESETS: SavedSessionPreset[] = [
       beatDrop: false,
     },
     patch: {
+      leadInstrument: 'harp',
       leadOscType: 'triangle',
       leadAttack: 0.005,
       leadDecay: 0.48,
@@ -67,6 +68,7 @@ export const BUILTIN_SESSION_PRESETS: SavedSessionPreset[] = [
       beatDrop: false,
     },
     patch: {
+      leadInstrument: 'kalimba',
       leadOscType: 'sine',
       leadAttack: 0.012,
       leadDecay: 0.58,
@@ -108,6 +110,7 @@ export const BUILTIN_SESSION_PRESETS: SavedSessionPreset[] = [
       beatDrop: false,
     },
     patch: {
+      leadInstrument: 'marimba',
       leadOscType: 'triangle',
       leadAttack: 0.005,
       leadDecay: 0.32,
@@ -150,6 +153,7 @@ export const BUILTIN_SESSION_PRESETS: SavedSessionPreset[] = [
       beatDrop: false,
     },
     patch: {
+      leadInstrument: 'rhodes',
       leadOscType: 'sine',
       leadAttack: 0.01,
       leadDecay: 0.54,
@@ -182,6 +186,7 @@ export const BUILTIN_SESSION_PRESETS: SavedSessionPreset[] = [
       beatDrop: false,
     },
     patch: {
+      leadInstrument: 'bellpad',
       leadOscType: 'sine',
       leadAttack: 0.022,
       leadDecay: 0.78,
@@ -224,6 +229,7 @@ export const BUILTIN_SESSION_PRESETS: SavedSessionPreset[] = [
       beatDrop: false,
     },
     patch: {
+      leadInstrument: 'synthlead',
       leadOscType: 'fatsawtooth',
       leadAttack: 0.004,
       leadDecay: 0.36,
@@ -256,6 +262,7 @@ export const BUILTIN_SESSION_PRESETS: SavedSessionPreset[] = [
       beatDrop: false,
     },
     patch: {
+      leadInstrument: 'brass',
       leadOscType: 'sawtooth',
       leadAttack: 0.004,
       leadDecay: 0.34,
@@ -288,6 +295,7 @@ export const BUILTIN_SESSION_PRESETS: SavedSessionPreset[] = [
       beatDrop: false,
     },
     patch: {
+      leadInstrument: 'synthlead',
       leadOscType: 'sawtooth',
       leadAttack: 0.006,
       leadDecay: 0.28,
@@ -320,6 +328,7 @@ export const BUILTIN_SESSION_PRESETS: SavedSessionPreset[] = [
       beatDrop: false,
     },
     patch: {
+      leadInstrument: 'guitar',
       leadOscType: 'triangle',
       leadAttack: 0.008,
       leadDecay: 0.5,
@@ -352,6 +361,7 @@ export const BUILTIN_SESSION_PRESETS: SavedSessionPreset[] = [
       beatDrop: false,
     },
     patch: {
+      leadInstrument: 'bellpad',
       leadOscType: 'sine',
       leadAttack: 0.025,
       leadDecay: 0.82,
@@ -384,6 +394,7 @@ export const BUILTIN_SESSION_PRESETS: SavedSessionPreset[] = [
       beatDrop: false,
     },
     patch: {
+      leadInstrument: 'synthlead',
       leadOscType: 'sawtooth',
       leadAttack: 0.003,
       leadDecay: 0.28,
@@ -417,6 +428,7 @@ export const BUILTIN_SESSION_PRESETS: SavedSessionPreset[] = [
       beatDrop: false,
     },
     patch: {
+      leadInstrument: 'kalimba',
       leadOscType: 'triangle',
       leadAttack: 0.01,
       leadDecay: 0.62,
@@ -451,6 +463,7 @@ export const BUILTIN_SESSION_PRESETS: SavedSessionPreset[] = [
       beatDrop: false,
     },
     patch: {
+      leadInstrument: 'brass',
       leadOscType: 'sawtooth',
       leadAttack: 0.004,
       leadDecay: 0.32,
@@ -498,6 +511,7 @@ export const BUILTIN_SESSION_PRESETS: SavedSessionPreset[] = [
       beatDrop: false,
     },
     patch: {
+      leadInstrument: 'rhodes',
       leadOscType: 'triangle',
       leadAttack: 0.008,
       leadDecay: 0.56,
@@ -544,6 +558,7 @@ export const BUILTIN_SESSION_PRESETS: SavedSessionPreset[] = [
       beatDrop: false,
     },
     patch: {
+      leadInstrument: 'rhodes',
       leadOscType: 'triangle',
       leadAttack: 0.005,
       leadDecay: 0.42,
@@ -588,6 +603,7 @@ export const BUILTIN_SESSION_PRESETS: SavedSessionPreset[] = [
       beatDrop: false,
     },
     patch: {
+      leadInstrument: 'guitar',
       leadOscType: 'fatsawtooth',
       leadAttack: 0.004,
       leadDecay: 0.28,
@@ -621,6 +637,7 @@ export const BUILTIN_SESSION_PRESETS: SavedSessionPreset[] = [
       beatDrop: false,
     },
     patch: {
+      leadInstrument: 'marimba',
       leadOscType: 'triangle',
       leadAttack: 0.004,
       leadDecay: 0.34,
@@ -654,6 +671,7 @@ export const BUILTIN_SESSION_PRESETS: SavedSessionPreset[] = [
       beatDrop: false,
     },
     patch: {
+      leadInstrument: 'kalimba',
       leadOscType: 'sine',
       leadAttack: 0.01,
       leadDecay: 0.5,

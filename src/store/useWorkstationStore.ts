@@ -67,6 +67,8 @@ const initialState: WorkstationState = {
     drums: { id: 'drums', label: 'DRUMS', active: true, pattern: 0 },
     bass: { id: 'bass', label: 'BASS', active: true, pattern: 0 },
     chords: { id: 'chords', label: 'CHORDS', active: true, pattern: 0 },
+    arp: { id: 'arp', label: 'ARP', active: true, pattern: 0 },
+    perc: { id: 'perc', label: 'PERC', active: true, pattern: 0 },
     lead: { id: 'lead', label: 'LEAD', active: true, pattern: 0 },
   },
   fx: {
@@ -78,6 +80,7 @@ const initialState: WorkstationState = {
     beatDrop: false,
   },
   patch: {
+    leadInstrument: 'harp',
     leadOscType: 'triangle',
     leadAttack: 0.005,
     leadDecay: 0.45,

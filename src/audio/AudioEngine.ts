@@ -9,6 +9,8 @@ import {
   WorkstationState,
 } from '../store/types';
 import { DrumStep, GENRE_PRESETS } from './presets';
+import { ARP_PATTERNS, PERC_PATTERNS } from './extraTracks';
+import { LEAD_INSTRUMENTS } from './instruments';
 import { SCALES } from './scales';
 import { OverdubLooper, OverdubNote } from './OverdubLooper';
 import { FinishedRecording, MixRecorder } from './MixRecorder';
@@ -49,9 +51,22 @@ export class AudioEngine {
   private snareBody!: Tone.MembraneSynth;
   private hat!: Tone.MetalSynth;
   private openHat!: Tone.MetalSynth;
+  // Studio Percussion Kit (PERC track)
+  private clap!: Tone.NoiseSynth;
+  private rimshot!: Tone.MembraneSynth;
+  private congaHi!: Tone.MembraneSynth;
+  private congaLo!: Tone.MembraneSynth;
+  private shaker!: Tone.NoiseSynth;
+  // Melodic & Stereo Layers
   private bassSynth!: Tone.MonoSynth;
   private chordSynth!: Tone.PolySynth<Tone.Synth>;
-  private leadSynth!: Tone.PolySynth<Tone.Synth>;
+  private chordChorus!: Tone.Chorus;
+  private arpSynth!: Tone.PolySynth<Tone.FMSynth>;
+  private arpPanner!: Tone.AutoPanner;
+  // Dual-Engine Playable String Instruments (8 studio timbres)
+  private leadAnalogSynth!: Tone.PolySynth<Tone.Synth>;
+  private leadAnalogFilter!: Tone.Filter;
+  private leadFmSynth!: Tone.PolySynth<Tone.FMSynth>;
   private leadDelay!: Tone.FeedbackDelay;
 
   // Mixing & FX Chain
@@ -239,6 +254,50 @@ export class AudioEngine {
       volume: -20,
     }).connect(this.backingBus);
 
+    // Studio Percussion Kit (PERC Track: Clap, Wood Rimshot, Tuned Congas, Bandpass Shaker)
+    const clapFilter = new Tone.Filter(1450, 'bandpass', -12);
+    this.clap = new Tone.NoiseSynth({
+      noise: { type: 'white' },
+      envelope: { attack: 0.004, decay: 0.14, sustain: 0 },
+      volume: -11,
+    });
+    this.clap.connect(clapFilter);
+    clapFilter.connect(this.backingBus);
+
+    this.rimshot = new Tone.MembraneSynth({
+      pitchDecay: 0.008,
+      octaves: 1.8,
+      oscillator: { type: 'triangle' },
+      envelope: { attack: 0.001, decay: 0.055, sustain: 0, release: 0.03 },
+      volume: -12,
+    }).connect(this.backingBus);
+
+    this.congaHi = new Tone.MembraneSynth({
+      pitchDecay: 0.03,
+      octaves: 2.2,
+      oscillator: { type: 'sine' },
+      envelope: { attack: 0.003, decay: 0.16, sustain: 0, release: 0.08 },
+      volume: -12,
+    }).connect(this.backingBus);
+
+    this.congaLo = new Tone.MembraneSynth({
+      pitchDecay: 0.035,
+      octaves: 2.4,
+      oscillator: { type: 'sine' },
+      envelope: { attack: 0.003, decay: 0.2, sustain: 0, release: 0.1 },
+      volume: -11,
+    }).connect(this.backingBus);
+
+    const shakerFilter = new Tone.Filter(5800, 'highpass', -12);
+    this.shaker = new Tone.NoiseSynth({
+      noise: { type: 'white' },
+      envelope: { attack: 0.004, decay: 0.045, sustain: 0 },
+      volume: -21,
+    });
+    this.shaker.connect(shakerFilter);
+    shakerFilter.connect(this.backingBus);
+
+    // Bass voice
     this.bassSynth = new Tone.MonoSynth({
       oscillator: { type: 'sawtooth' },
       filter: { Q: 2.2, type: 'lowpass', rolloff: -24 },
@@ -254,27 +313,60 @@ export class AudioEngine {
       volume: -7,
     }).connect(this.backingBus);
 
+    // Wide Stereo Analog Chorus Chord Pad
     this.chordSynth = new Tone.PolySynth(Tone.Synth, {
       oscillator: { type: 'sawtooth' },
       envelope: { attack: 0.035, decay: 0.35, sustain: 0.48, release: 0.85 },
       volume: -13,
     });
-    const chordWarmFilter = new Tone.Filter(2200, 'lowpass', -12);
-    this.chordSynth.connect(chordWarmFilter);
-    chordWarmFilter.connect(this.backingBus);
+    const chordWarmFilter = new Tone.Filter(2400, 'lowpass', -12);
+    this.chordChorus = new Tone.Chorus({
+      frequency: 1.4,
+      delayTime: 3.8,
+      depth: 0.55,
+      wet: 0.42,
+    }).start();
+    this.chordSynth.chain(chordWarmFilter, this.chordChorus, this.backingBus);
 
-    this.leadSynth = new Tone.PolySynth(Tone.Synth, {
+    // Stereo Shimmering Arpeggiator Synth (ARP track)
+    this.arpSynth = new Tone.PolySynth(Tone.FMSynth, {
+      harmonicity: 3.0,
+      modulationIndex: 2.8,
       oscillator: { type: 'triangle' },
-      envelope: { attack: 0.005, decay: 0.48, sustain: 0.12, release: 1.15 },
-      volume: -5,
+      envelope: { attack: 0.004, decay: 0.24, sustain: 0.08, release: 0.42 },
+      modulation: { type: 'sine' },
+      modulationEnvelope: { attack: 0.002, decay: 0.14, sustain: 0, release: 0.12 },
+      volume: -13,
     });
+    this.arpPanner = new Tone.AutoPanner({ frequency: 0.45, depth: 0.52 }).start();
+    this.arpSynth.chain(this.arpPanner, this.backingBus);
+
+    // Dual-Engine Playable Lead String Instruments (FM + Analog -> shared Tape Delay)
     this.leadDelay = new Tone.FeedbackDelay({
       delayTime: '8n.',
-      feedback: 0.24,
-      wet: 0.22,
+      feedback: 0.25,
+      wet: 0.24,
     });
-    this.leadSynth.connect(this.leadDelay);
     this.leadDelay.connect(this.leadBus);
+
+    this.leadAnalogFilter = new Tone.Filter(2600, 'lowpass', -12);
+    this.leadAnalogSynth = new Tone.PolySynth(Tone.Synth, {
+      oscillator: { type: 'triangle' },
+      envelope: { attack: 0.005, decay: 0.48, sustain: 0.14, release: 1.15 },
+      volume: -5,
+    });
+    this.leadAnalogSynth.chain(this.leadAnalogFilter, this.leadDelay);
+
+    this.leadFmSynth = new Tone.PolySynth(Tone.FMSynth, {
+      harmonicity: 2.0,
+      modulationIndex: 3.4,
+      oscillator: { type: 'triangle' },
+      envelope: { attack: 0.004, decay: 0.62, sustain: 0.08, release: 1.45 },
+      modulation: { type: 'sine' },
+      modulationEnvelope: { attack: 0.002, decay: 0.22, sustain: 0.05, release: 0.25 },
+      volume: -5,
+    });
+    this.leadFmSynth.connect(this.leadDelay);
   }
 
   private scheduleMasterLoop(): void {
@@ -353,7 +445,46 @@ export class AudioEngine {
         }
       }
 
-      // 4. Recorded Overdub Lead Strings (64-step cycle)
+      // 4. Stereo Arpeggiator / Counter-Melody (ARP track, 64-step cycle)
+      if (state.tracks.arp?.active) {
+        const arpPattern = ARP_PATTERNS[state.genre][state.tracks.arp.pattern];
+        for (let i = 0; i < arpPattern.length; i++) {
+          const ev = arpPattern[i];
+          if (ev.step === step) {
+            this.arpSynth.triggerAttackRelease(
+              ev.note,
+              ev.duration,
+              this.safeTime(`arp_${ev.note}`, time + i * 0.002),
+              ev.velocity
+            );
+          }
+        }
+      }
+
+      // 5. Studio Percussion Groove (PERC track, 16-step repeating bar)
+      if (state.tracks.perc?.active) {
+        const barStep = step % 16;
+        const percHit = PERC_PATTERNS[state.genre][state.tracks.perc.pattern][barStep];
+        if (percHit) {
+          if (percHit.clap) {
+            this.clap.triggerAttackRelease('16n', this.safeTime('clap', time), percHit.clap);
+          }
+          if (percHit.rim) {
+            this.rimshot.triggerAttackRelease('G4', '32n', this.safeTime('rim', time), percHit.rim);
+          }
+          if (percHit.congaHi) {
+            this.congaHi.triggerAttackRelease('D3', '16n', this.safeTime('congaHi', time), percHit.congaHi);
+          }
+          if (percHit.congaLo) {
+            this.congaLo.triggerAttackRelease('A2', '16n', this.safeTime('congaLo', time), percHit.congaLo);
+          }
+          if (percHit.shaker) {
+            this.shaker.triggerAttackRelease('32n', this.safeTime('shaker', time), percHit.shaker);
+          }
+        }
+      }
+
+      // 6. Recorded Overdub Lead Strings (64-step cycle)
       if (state.tracks.lead.active) {
         const recorded = this.looper.getNotesAtStep(step);
         const scaleNotes = SCALES[state.scale].stringNotes;
@@ -361,7 +492,7 @@ export class AudioEngine {
           const noteEv = recorded[i];
           const noteName = scaleNotes[noteEv.stringIndex] ?? 'C4';
           const triggerAt = this.safeTime(`lead_${noteName}`, time + i * 0.004, 0.004);
-          this.leadSynth.triggerAttackRelease(noteName, '4n', triggerAt, noteEv.velocity * 0.85);
+          this.triggerActiveLeadVoice(noteName, '4n', triggerAt, noteEv.velocity * 0.85);
           Tone.getDraw().schedule(() => {
             this.callbacks.onOverdubPluckVisual(noteEv.stringIndex, noteEv.velocity * 0.8);
           }, time);
@@ -391,21 +522,25 @@ export class AudioEngine {
     this.isPlaying = false;
   }
 
+  private triggerActiveLeadVoice(
+    note: string,
+    duration: string,
+    time: number,
+    velocity: number
+  ): void {
+    const inst = LEAD_INSTRUMENTS[this.getState().patch.leadInstrument ?? 'harp'];
+    if (inst.engine === 'fm') {
+      this.leadFmSynth.triggerAttackRelease(note, duration, time, velocity);
+    } else {
+      this.leadAnalogSynth.triggerAttackRelease(note, duration, time, velocity);
+    }
+  }
+
   applyGenreTimbres(genre: GenreId): void {
     if (!this.initialized) return;
     const preset = GENRE_PRESETS[genre];
     Tone.getTransport().swing = preset.swing;
     Tone.getTransport().swingSubdivision = '16n';
-
-    this.leadSynth.set({
-      oscillator: { type: preset.leadOscType },
-      envelope: {
-        attack: 0.005,
-        decay: preset.leadDecay,
-        sustain: 0.14,
-        release: preset.leadRelease,
-      },
-    });
 
     this.bassSynth.set({
       oscillator: { type: preset.bassOscType },
@@ -416,6 +551,7 @@ export class AudioEngine {
     });
 
     this.reverbFx.decay = preset.reverbDecay;
+    this.applyPatch(this.getState().patch);
   }
 
   applyPatch(partial: Partial<SynthPatchState>): void {
@@ -430,16 +566,40 @@ export class AudioEngine {
       this.leadDelay.wet.rampTo(Math.max(0, Math.min(0.65, partial.delayWet)), 0.04);
     }
 
-    const oscUpdate = partial.leadOscType ? { type: partial.leadOscType } : undefined;
-    const envUpdate: Partial<{ attack: number; decay: number; release: number }> = {};
-    if (partial.leadAttack !== undefined) envUpdate.attack = partial.leadAttack;
-    if (partial.leadDecay !== undefined) envUpdate.decay = partial.leadDecay;
-    if (partial.leadRelease !== undefined) envUpdate.release = partial.leadRelease;
+    const fullPatch = { ...this.getState().patch, ...partial };
+    const inst = LEAD_INSTRUMENTS[fullPatch.leadInstrument ?? 'harp'];
 
-    if (oscUpdate || Object.keys(envUpdate).length > 0) {
-      this.leadSynth.set({
-        ...(oscUpdate ? { oscillator: oscUpdate } : {}),
-        ...(Object.keys(envUpdate).length > 0 ? { envelope: envUpdate } : {}),
+    if (inst.engine === 'fm') {
+      this.leadFmSynth.set({
+        harmonicity: inst.harmonicity ?? 2.0,
+        modulationIndex: inst.modulationIndex ?? 3.2,
+        oscillator: { type: fullPatch.leadOscType },
+        envelope: {
+          attack: fullPatch.leadAttack,
+          decay: fullPatch.leadDecay,
+          sustain: inst.sustain,
+          release: fullPatch.leadRelease,
+        },
+        modulation: { type: inst.modOscType ?? 'sine' },
+        modulationEnvelope: {
+          attack: 0.002,
+          decay: inst.modDecay ?? 0.2,
+          sustain: 0.05,
+          release: 0.25,
+        },
+        volume: inst.volumeDb,
+      });
+    } else {
+      this.leadAnalogFilter.frequency.rampTo(inst.filterHz ?? 2600, 0.05);
+      this.leadAnalogSynth.set({
+        oscillator: { type: fullPatch.leadOscType },
+        envelope: {
+          attack: fullPatch.leadAttack,
+          decay: fullPatch.leadDecay,
+          sustain: inst.sustain,
+          release: fullPatch.leadRelease,
+        },
+        volume: inst.volumeDb,
       });
     }
   }
@@ -494,7 +654,7 @@ export class AudioEngine {
     const safeVel = Math.max(0.25, Math.min(1, velocity));
 
     const triggerAt = this.safeTime(`lead_${note}`, undefined, 0.004);
-    this.leadSynth.triggerAttackRelease(note, '2n', triggerAt, safeVel);
+    this.triggerActiveLeadVoice(note, '2n', triggerAt, safeVel);
 
     if (recordIfArmed && state.isOverdubbing && this.isPlaying) {
       const continuousStep = this.getContinuousStep();
@@ -508,7 +668,7 @@ export class AudioEngine {
     if (added && this.initialized) {
       const note = SCALES[this.getState().scale].stringNotes[stringIndex];
       const triggerAt = this.safeTime(`lead_${note}`, undefined, 0.004);
-      this.leadSynth.triggerAttackRelease(note, '8n', triggerAt, 0.72);
+      this.triggerActiveLeadVoice(note, '8n', triggerAt, 0.72);
     }
     this.callbacks.onOverdubMetaChange(this.looper.getCount(), this.looper.canUndo());
     return added;
@@ -631,9 +791,19 @@ export class AudioEngine {
       this.snareBody.dispose();
       this.hat.dispose();
       this.openHat.dispose();
+      this.clap.dispose();
+      this.rimshot.dispose();
+      this.congaHi.dispose();
+      this.congaLo.dispose();
+      this.shaker.dispose();
       this.bassSynth.dispose();
       this.chordSynth.dispose();
-      this.leadSynth.dispose();
+      this.chordChorus.dispose();
+      this.arpSynth.dispose();
+      this.arpPanner.dispose();
+      this.leadAnalogSynth.dispose();
+      this.leadAnalogFilter.dispose();
+      this.leadFmSynth.dispose();
       this.leadDelay.dispose();
       this.backingBus.dispose();
       this.beatDropGain.dispose();

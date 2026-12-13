@@ -640,7 +640,9 @@ export class HardwareModel {
       drums: '1 · DRUMS 鼓组',
       bass: '2 · BASS 贝斯',
       chords: '3 · CHORDS 和弦',
-      lead: '4 · LEAD 主音轨',
+      arp: '4 · ARP 琶音',
+      perc: '5 · PERC 打击乐',
+      lead: '6 · LEAD 主音轨',
     };
 
     // Find closest pad within generous magnetic air-pinch capture zone

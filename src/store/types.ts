@@ -16,7 +16,7 @@ export type ScaleId =
   | 'e_blues'
   | 'g_lydian';
 
-export type TrackId = 'drums' | 'bass' | 'chords' | 'lead';
+export type TrackId = 'drums' | 'bass' | 'chords' | 'arp' | 'perc' | 'lead';
 
 export type PatternIndex = 0 | 1 | 2;
 
@@ -27,6 +27,16 @@ export type CameraTrackingStatus = 'off' | 'loading' | 'active' | 'denied' | 'un
 export type KnobId = 'filter' | 'resonance' | 'reverb' | 'drive' | 'master' | 'tempo';
 
 export type LeadOscType = 'triangle' | 'sawtooth' | 'fatsawtooth' | 'sine';
+
+export type LeadInstrumentId =
+  | 'harp'
+  | 'rhodes'
+  | 'kalimba'
+  | 'guitar'
+  | 'marimba'
+  | 'synthlead'
+  | 'brass'
+  | 'bellpad';
 
 export type LightingMood = 'tungsten' | 'midnight' | 'daylight';
 
@@ -49,6 +59,7 @@ export interface FxState {
 }
 
 export interface SynthPatchState {
+  leadInstrument: LeadInstrumentId;
   leadOscType: LeadOscType;
   leadAttack: number; // 0.002..0.15
   leadDecay: number; // 0.1..1.2
@@ -102,7 +113,7 @@ export interface SavedSessionPreset {
   bpm: number;
   fx: FxState;
   patch: SynthPatchState;
-  tracks: Record<TrackId, { active: boolean; pattern: PatternIndex }>;
+  tracks: Partial<Record<TrackId, { active: boolean; pattern: PatternIndex }>>;
   demoLeadNotes?: DemoLeadStep[];
 }
 

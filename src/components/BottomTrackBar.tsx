@@ -1,22 +1,24 @@
 import { Disc3, Pause, Play, RotateCcw, Trash2 } from 'lucide-react';
 import { GENRE_LIST } from '../audio/presets';
+import { LEAD_INSTRUMENT_LIST } from '../audio/instruments';
 import { InputController } from '../input/InputController';
-import { GenreId, TrackId } from '../store/types';
+import { GenreId, LeadInstrumentId, TrackId } from '../store/types';
 import { useWorkstationStore } from '../store/useWorkstationStore';
 
 interface BottomTrackBarProps {
   controller: InputController;
 }
 
-const TRACK_ORDER: TrackId[] = ['drums', 'bass', 'chords', 'lead'];
+const TRACK_ORDER: TrackId[] = ['drums', 'bass', 'chords', 'arp', 'perc', 'lead'];
 const PATTERN_NAMES = ['A', 'B', 'C'];
 
 /**
- * Seamless unified bottom console dock with zero nested box borders.
+ * Seamless unified 6-track + 8-instrument bottom console dock with zero nested box borders.
  */
 export function BottomTrackBar({ controller }: BottomTrackBarProps) {
   const tracks = useWorkstationStore((s) => s.tracks);
   const genre = useWorkstationStore((s) => s.genre);
+  const leadInstrument = useWorkstationStore((s) => s.patch.leadInstrument);
   const overdubNoteCount = useWorkstationStore((s) => s.overdubNoteCount);
   const canUndoOverdub = useWorkstationStore((s) => s.canUndoOverdub);
   const isOverdubbing = useWorkstationStore((s) => s.isOverdubbing);
@@ -24,7 +26,7 @@ export function BottomTrackBar({ controller }: BottomTrackBarProps) {
   const ext = useWorkstationStore((s) => s.externalTrack);
 
   return (
-    <div className="bottom-status-strip" role="region" aria-label="Loop 音轨快捷状态">
+    <div className="bottom-status-strip" role="region" aria-label="6 轨 Loop 与乐器音色快捷控台">
       {ext.loaded && (
         <>
           <button
@@ -40,6 +42,7 @@ export function BottomTrackBar({ controller }: BottomTrackBarProps) {
           <span className="strip-divider" aria-hidden="true" />
         </>
       )}
+
       <select
         className="hud-select"
         aria-label="快捷切换 6 套曲风"
@@ -53,9 +56,23 @@ export function BottomTrackBar({ controller }: BottomTrackBarProps) {
         ))}
       </select>
 
+      <select
+        className="hud-select"
+        aria-label="切换 6 根铜弦演奏乐器音色"
+        value={leadInstrument}
+        onChange={(e) => void controller.selectLeadInstrument(e.target.value as LeadInstrumentId)}
+        title="切换右侧 6 根铜弦的乐器音色（8 种精选乐器）"
+      >
+        {LEAD_INSTRUMENT_LIST.map((inst) => (
+          <option key={inst.id} value={inst.id}>
+            ♪ {inst.name}
+          </option>
+        ))}
+      </select>
+
       <span className="strip-divider" aria-hidden="true" />
 
-      {TRACK_ORDER.map((id, idx) => {
+      {TRACK_ORDER.map((id) => {
         const tr = tracks[id];
         const isLead = id === 'lead';
         return (
@@ -68,9 +85,7 @@ export function BottomTrackBar({ controller }: BottomTrackBarProps) {
               onClick={() => void controller.toggleTrack(id)}
             >
               <span className="track-chip-dot" aria-hidden="true" />
-              <span>
-                {idx + 1} {tr.label}
-              </span>
+              <span>{tr.label}</span>
               {isLead && overdubNoteCount > 0 && (
                 <span className="track-note-count" title="已叠录音符数量">
                   {overdubNoteCount}

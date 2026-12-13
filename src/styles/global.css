@@ -1237,6 +1237,56 @@ input:focus-visible {
   background: #fff3d6;
 }
 
+/* 8-Instrument Tactile Selector Grid inside Patch & Seq */
+.instrument-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.instrument-card {
+  padding: 8px 9px;
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.instrument-card:hover {
+  background: var(--surface-3);
+}
+
+.instrument-card strong {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.instrument-card span {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--text-muted);
+}
+
+.instrument-card.active {
+  background: var(--amber-soft);
+  box-shadow: inset 0 0 0 1px var(--hairline-amber);
+}
+
+.instrument-card.active strong {
+  color: var(--amber-bright);
+}
+
+.instrument-card.active span {
+  color: var(--metal-brass);
+}
+
 /* Ultra-Refined Studio Sliders */
 .slider-grid {
   display: flex;

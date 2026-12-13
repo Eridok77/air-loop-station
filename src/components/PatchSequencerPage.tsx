@@ -1,10 +1,12 @@
 import { Magnet, RotateCcw, Trash2 } from 'lucide-react';
 import { GENRE_LIST } from '../audio/presets';
+import { LEAD_INSTRUMENT_LIST } from '../audio/instruments';
 import { SCALES, SCALE_LIST } from '../audio/scales';
 import { InputController } from '../input/InputController';
 import {
   DrumRowId,
   GenreId,
+  LeadInstrumentId,
   LeadOscType,
   PatternIndex,
   ScaleId,
@@ -251,8 +253,8 @@ export function PatchSequencerPage({ controller }: PatchSequencerPageProps) {
 
           <section className="rack-card">
             <div className="rack-card-header">
-              <h2 className="rack-title">LEAD SYNTH PATCH</h2>
-              <div className="segmented" role="group" aria-label="主音波形选择">
+              <h2 className="rack-title">LEAD INSTRUMENT RACK（8 种精选乐器音色）</h2>
+              <div className="segmented" role="group" aria-label="微调波形">
                 {OSC_TYPES.map((o) => (
                   <button
                     key={o.id}
@@ -265,6 +267,21 @@ export function PatchSequencerPage({ controller }: PatchSequencerPageProps) {
                   </button>
                 ))}
               </div>
+            </div>
+
+            <div className="instrument-grid" role="group" aria-label="选择 6 根铜弦演奏乐器">
+              {LEAD_INSTRUMENT_LIST.map((inst) => (
+                <button
+                  key={inst.id}
+                  type="button"
+                  className={`instrument-card ${patch.leadInstrument === inst.id ? 'active' : ''}`}
+                  aria-pressed={patch.leadInstrument === inst.id}
+                  onClick={() => void controller.selectLeadInstrument(inst.id as LeadInstrumentId)}
+                >
+                  <strong>{inst.name}</strong>
+                  <span>{inst.tag}</span>
+                </button>
+              ))}
             </div>
 
             <div className="slider-grid">
