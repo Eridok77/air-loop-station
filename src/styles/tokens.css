@@ -1,0 +1,54 @@
+:root {
+  /* Vintage Analog Hardware Palette (Style 2 — docs/UI_DESIGN.md) */
+  --bg-desk: #16181a;
+  --bg-faceplate: #1d2024;
+  --bg-faceplate-elevated: #25292e;
+  --bg-hud-glass: rgba(22, 24, 27, 0.86);
+  --bg-hud-solid: #1a1d21;
+
+  --wood-walnut-mid: #5a3620;
+  --wood-walnut-dark: #321d11;
+  --metal-brass: #c8a366;
+  --metal-brass-dim: rgba(200, 163, 102, 0.35);
+
+  --amber-glow: #f0a545;
+  --amber-bright: #ffd28a;
+  --amber-soft: rgba(240, 165, 69, 0.16);
+  --signal-crimson: #d6453a;
+  --signal-crimson-soft: rgba(214, 69, 58, 0.18);
+
+  --text-primary: #e8e1d5;
+  --text-secondary: #9a948a;
+  --text-muted: #6e6961;
+
+  --border-subtle: rgba(232, 225, 213, 0.12);
+  --border-strong: rgba(232, 225, 213, 0.22);
+  --border-amber: rgba(240, 165, 69, 0.45);
+  --border-crimson: rgba(214, 69, 58, 0.5);
+
+  /* Typography */
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+
+  /* Spacing Scale (4px multiples) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  /* Radii (Restrained Hardware Geometry) */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-full: 9999px;
+
+  /* Elevation */
+  --shadow-hud: 0 10px 30px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 245, 230, 0.06);
+  --shadow-amber-dot: 0 0 8px rgba(240, 165, 69, 0.7);
+  --shadow-crimson-dot: 0 0 8px rgba(214, 69, 58, 0.75);
+
+  /* Layout */
+  --topbar-height: 48px;
+}

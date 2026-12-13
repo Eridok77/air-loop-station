@@ -1,0 +1,233 @@
+export type AppPageId = 'stage' | 'sequencer' | 'gesture' | 'academy' | 'vault';
+
+export type GenreId =
+  | 'synthwave'
+  | 'lofi'
+  | 'futurebass'
+  | 'deephouse'
+  | 'neosoul'
+  | 'ambient';
+
+export type ScaleId =
+  | 'c_pentatonic'
+  | 'a_minor'
+  | 'd_dorian'
+  | 'f_major'
+  | 'e_blues'
+  | 'g_lydian';
+
+export type TrackId = 'drums' | 'bass' | 'chords' | 'lead';
+
+export type PatternIndex = 0 | 1 | 2;
+
+export type CameraViewMode = 'front' | 'studio' | 'top' | 'strings' | 'free';
+
+export type CameraTrackingStatus = 'off' | 'loading' | 'active' | 'denied' | 'unsupported';
+
+export type KnobId = 'filter' | 'resonance' | 'reverb' | 'drive' | 'master' | 'tempo';
+
+export type LeadOscType = 'triangle' | 'sawtooth' | 'fatsawtooth' | 'sine';
+
+export type LightingMood = 'tungsten' | 'midnight' | 'daylight';
+
+export type DrumRowId = 'kick' | 'snare' | 'hat' | 'openHat';
+
+export interface TrackState {
+  id: TrackId;
+  label: string;
+  active: boolean;
+  pattern: PatternIndex;
+}
+
+export interface FxState {
+  filterNorm: number; // 0..1 mapped logarithmically to 180Hz..14000Hz
+  resonanceNorm: number; // 0..1 mapped to Q 0.7..10
+  reverbNorm: number; // 0..1 wet mix
+  driveNorm: number; // 0..1 analog saturation
+  masterNorm: number; // 0..1 master volume
+  beatDrop: boolean;
+}
+
+export interface SynthPatchState {
+  leadOscType: LeadOscType;
+  leadAttack: number; // 0.002..0.15
+  leadDecay: number; // 0.1..1.2
+  leadRelease: number; // 0.2..2.4
+  delayWet: number; // 0..0.65
+  swing: number; // 0..0.35
+}
+
+export interface GestureCalibration {
+  minCutoff: number; // 1.2..6.0 (higher = snappier, lower = smoother)
+  beta: number; // 0.05..1.2 (speed responsiveness)
+  pinchEnter: number; // 0.30..0.64 (higher = easier to trigger pinch)
+  fistEnter: number; // 1.05..1.52 (higher = easier to trigger fist)
+  fistHoldMs: number; // 20..140 ms debounce
+  activeMargin: number; // 0.04..0.24 active webcam border margin
+  singleHandSplitX: number; // 0.20..0.55 single-hand left/right boundary
+  stringCooldownMs: number; // 30..140 ms
+}
+
+export interface RenderPreferences {
+  bloomEnabled: boolean;
+  pixelRatioCap: 1 | 1.5 | 2;
+  lightingMood: LightingMood;
+}
+
+export interface RecordedTake {
+  id: string;
+  filename: string;
+  url: string;
+  durationSec: number;
+  createdAt: string;
+  genre: GenreId;
+  bpm: number;
+}
+
+export interface DemoLeadStep {
+  step: number;
+  stringIndex: number;
+  velocity: number;
+}
+
+export interface SavedSessionPreset {
+  id: string;
+  name: string;
+  description: string;
+  builtIn?: boolean;
+  difficulty?: '新手推荐' | '进阶律动' | '氛围自由';
+  genre: GenreId;
+  scale: ScaleId;
+  bpm: number;
+  fx: FxState;
+  patch: SynthPatchState;
+  tracks: Record<TrackId, { active: boolean; pattern: PatternIndex }>;
+  demoLeadNotes?: DemoLeadStep[];
+}
+
+export interface WorkstationState {
+  activePage: AppPageId;
+  pageDirection: 1 | -1;
+  poweredOn: boolean;
+  isPlaying: boolean;
+  genre: GenreId;
+  scale: ScaleId;
+  bpm: number;
+  quantizeEnabled: boolean;
+  isOverdubbing: boolean;
+  overdubNoteCount: number;
+  canUndoOverdub: boolean;
+  overdubVersion: number;
+  drumGridVersion: number;
+  tracks: Record<TrackId, TrackState>;
+  fx: FxState;
+  patch: SynthPatchState;
+  calibration: GestureCalibration;
+  renderPrefs: RenderPreferences;
+  recordedTakes: RecordedTake[];
+  userPresets: SavedSessionPreset[];
+  viewMode: CameraViewMode;
+  cameraStatus: CameraTrackingStatus;
+  cameraError: string | null;
+  cameraCollapsed: boolean;
+  isRecordingMix: boolean;
+  recordingSeconds: number;
+  currentBeat: number; // 0..15 across 4 bars
+  currentStep: number; // 0..63 across 4 bars
+  toastMessage: string | null;
+}
+
+export interface HandFrameState {
+  visible: boolean;
+  x: number;
+  y: number;
+  z: number;
+  pinching: boolean;
+  fist: boolean;
+  openness: number; // 0..1
+  pinchRatio: number; // live raw thumb-index / palm ratio for calibration meter
+  opennessRatio: number; // live raw avg-tip / palm ratio for calibration meter
+}
+
+/**
+ * High-frequency 60fps mutable telemetry shared across AudioEngine, HandTracker,
+ * InputController, StageEngine, and diagnostics visualizers. Never stored in React state.
+ */
+export interface RealtimeTelemetry {
+  inputLevelDb: number;
+  outputLevelDb: number;
+  stringAmplitudes: number[];
+  stringPhases: number[];
+  stringGlows: number[];
+  leftHand: HandFrameState;
+  rightHand: HandFrameState;
+  rightHoverTarget: string | null;
+  rightWorldX: number;
+  rightWorldZ: number;
+  rightHasWorldPos: boolean;
+  filterHaloActive: boolean;
+  filterHaloLevel: number;
+  stepProgress: number;
+  activeStringIndex: number;
+  visionFps: number;
+  waveformSamples: Float32Array;
+}
+
+export const DEFAULT_CALIBRATION: GestureCalibration = {
+  minCutoff: 3.6,
+  beta: 0.55,
+  pinchEnter: 0.48,
+  fistEnter: 1.32,
+  fistHoldMs: 45,
+  activeMargin: 0.12,
+  singleHandSplitX: 0.34,
+  stringCooldownMs: 55,
+};
+
+export const DEFAULT_RENDER_PREFS: RenderPreferences = {
+  bloomEnabled: true,
+  pixelRatioCap: 2,
+  lightingMood: 'tungsten',
+};
+
+export function createInitialTelemetry(): RealtimeTelemetry {
+  return {
+    inputLevelDb: -48,
+    outputLevelDb: -48,
+    stringAmplitudes: [0, 0, 0, 0, 0, 0],
+    stringPhases: [0, 0, 0, 0, 0, 0],
+    stringGlows: [0, 0, 0, 0, 0, 0],
+    leftHand: {
+      visible: false,
+      x: 0.2,
+      y: 0.5,
+      z: 0,
+      pinching: false,
+      fist: false,
+      openness: 1,
+      pinchRatio: 1,
+      opennessRatio: 1.85,
+    },
+    rightHand: {
+      visible: false,
+      x: 0.8,
+      y: 0.5,
+      z: 0,
+      pinching: false,
+      fist: false,
+      openness: 1,
+      pinchRatio: 1,
+      opennessRatio: 1.85,
+    },
+    rightHoverTarget: null,
+    rightWorldX: 0,
+    rightWorldZ: 0,
+    rightHasWorldPos: false,
+    filterHaloActive: false,
+    filterHaloLevel: 0.82,
+    stepProgress: 0,
+    activeStringIndex: -1,
+    visionFps: 0,
+    waveformSamples: new Float32Array(128),
+  };
+}
