@@ -178,8 +178,12 @@ export interface HandFrameState {
   fingerTapRatios: [number, number, number, number];
   /** Right-hand octave register (false = Warm Low 4 notes, true = Bright High 4 notes) */
   registerHigh: boolean;
-  /** One-shot horizontal air-strum impulse: 1 = ascending L->R, -1 = descending R->L, 0 = none */
-  strumEvent: -1 | 0 | 1;
+  /** Right-hand Air Ribbon target pad index (0..7) mapped smoothly from hand height */
+  airPadIndex: number;
+  /** Right-hand Air Ribbon expression density (0 = slow/sparse, 0.5 = melodic 1/8, 1 = shimmering 1/16) */
+  airDensity: number;
+  /** True when open right hand is actively playing Air Ribbon (false when resting in fist or hidden) */
+  airPlaying: boolean;
 }
 
 /**
@@ -202,6 +206,7 @@ export interface RealtimeTelemetry {
   filterHaloLevel: number;
   stepProgress: number;
   activeStringIndex: number;
+  hoveredPadIndex: number;
   visionFps: number;
   waveformSamples: Float32Array;
 }
@@ -239,7 +244,9 @@ export function createEmptyHandState(defaultX = 0.5): HandFrameState {
     fingerTaps: [false, false, false, false],
     fingerTapRatios: [1, 1, 1, 1],
     registerHigh: false,
-    strumEvent: 0,
+    airPadIndex: 0,
+    airDensity: 0.5,
+    airPlaying: false,
   };
 }
 
@@ -247,9 +254,9 @@ export function createInitialTelemetry(): RealtimeTelemetry {
   return {
     inputLevelDb: -48,
     outputLevelDb: -48,
-    stringAmplitudes: [0, 0, 0, 0, 0, 0],
-    stringPhases: [0, 0, 0, 0, 0, 0],
-    stringGlows: [0, 0, 0, 0, 0, 0],
+    stringAmplitudes: [0, 0, 0, 0, 0, 0, 0, 0],
+    stringPhases: [0, 0, 0, 0, 0, 0, 0, 0],
+    stringGlows: [0, 0, 0, 0, 0, 0, 0, 0],
     leftHand: createEmptyHandState(0.2),
     rightHand: createEmptyHandState(0.8),
     rightHoverTarget: null,
@@ -260,6 +267,7 @@ export function createInitialTelemetry(): RealtimeTelemetry {
     filterHaloLevel: 0.82,
     stepProgress: 0,
     activeStringIndex: -1,
+    hoveredPadIndex: -1,
     visionFps: 0,
     waveformSamples: new Float32Array(128),
   };

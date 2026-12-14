@@ -159,7 +159,7 @@ export function VaultSettingsPage({ controller }: VaultSettingsPageProps) {
             <div>
               <strong>把你喜欢的流行音乐拖到这里，或点击选择本地音频文件</strong>
               <p>
-                导入后音频完全在浏览器本地解码，不会上传服务器；可直接用左手隔空拉低通滤波与握拳 Beat Drop，右手拨 6 根铜弦即兴伴奏！
+                导入后音频完全在浏览器本地解码，不会上传服务器；可直接用左手隔空拉低通滤波与握拳 Beat Drop，右手张掌或敲击 8 键打击垫即兴伴奏！
               </p>
             </div>
           </div>
@@ -362,7 +362,7 @@ export function VaultSettingsPage({ controller }: VaultSettingsPageProps) {
             {recordedTakes.length === 0 ? (
               <div className="vault-empty">
                 <Sparkles size={18} aria-hidden="true" />
-                <p>点击「REC」或「录制新磁带」即可录下整场混音（含导入的流行歌与 6 弦即兴），停止后自动下载 .webm 并留存在此试听。</p>
+                <p>点击「REC MIX」或「录制新磁带」即可录下整场混音（含导入的流行歌与 8 键即兴旋律），停止后自动下载 .webm 并留存在此试听。</p>
               </div>
             ) : (
               <div className="tape-list">

@@ -527,13 +527,13 @@ export class AudioEngine {
         }
       }
 
-      // 6. Recorded Overdub Lead Strings (64-step cycle)
+      // 6. Recorded Overdub Lead Pads (64-step cycle across 8 harmonic pads)
       if (state.tracks.lead.active) {
         const recorded = this.looper.getNotesAtStep(step);
-        const scaleNotes = SCALES[state.scale].stringNotes;
+        const padNotes = SCALES[state.scale].padNotes;
         for (let i = 0; i < recorded.length; i++) {
           const noteEv = recorded[i];
-          const noteName = scaleNotes[noteEv.stringIndex] ?? 'C4';
+          const noteName = padNotes[noteEv.stringIndex] ?? 'C4';
           const triggerAt = this.safeTime(`lead_${noteName}`, time + i * 0.004, 0.004);
           this.triggerActiveLeadVoice(noteName, '4n', triggerAt, noteEv.velocity * 0.85);
           Tone.getDraw().schedule(() => {
@@ -690,15 +690,15 @@ export class AudioEngine {
   }
 
   pluckString(
-    stringIndex: number,
+    padIndex: number,
     velocity = 0.85,
     recordIfArmed = true,
     noteOverride?: string
-  ): void {
-    if (!this.initialized) return;
-    const idx = Math.max(0, Math.min(5, stringIndex));
+  ): { padIndex: number; note: string } {
+    const idx = Math.max(0, Math.min(7, padIndex));
     const state = this.getState();
-    const note = noteOverride ?? SCALES[state.scale].stringNotes[idx];
+    const note = noteOverride ?? SCALES[state.scale].padNotes[idx];
+    if (!this.initialized) return { padIndex: idx, note };
     const safeVel = Math.max(0.25, Math.min(1, velocity));
 
     const triggerAt = this.safeTime(`lead_${note}`, undefined, 0.004);
@@ -709,12 +709,11 @@ export class AudioEngine {
       this.looper.recordNote(idx, continuousStep, safeVel, state.quantizeEnabled);
       this.callbacks.onOverdubMetaChange(this.looper.getCount(), this.looper.canUndo());
     }
+    return { padIndex: idx, note };
   }
 
   /**
-   * Plays a zero-aiming right-hand finger-tap note (Index=0, Middle=1, Ring=2, Pinky=3)
-   * across Warm Low (4 notes) or Bright High (4 notes) registers of the active scale.
-   * Returns the visual 3D string index (0..5) and note name so the 3D harp shimmers in sync.
+   * Plays one of the 8 vintage harmonic pads (0..7) directly with unified note & overdub mapping.
    */
   pluckFingerNote(
     fingerIndex: number,
@@ -723,17 +722,16 @@ export class AudioEngine {
     recordIfArmed = true
   ): { stringIndex: number; note: string } {
     const f = Math.max(0, Math.min(3, fingerIndex));
-    const scaleDef = SCALES[this.getState().scale];
-    const note = registerHigh ? scaleDef.highFingerNotes[f] : scaleDef.lowFingerNotes[f];
-    const visualStringIndex = registerHigh ? Math.min(5, f + 2) : f;
-    this.pluckString(visualStringIndex, velocity, recordIfArmed, note);
-    return { stringIndex: visualStringIndex, note };
+    const padIndex = registerHigh ? f + 4 : f;
+    const res = this.pluckString(padIndex, velocity, recordIfArmed);
+    return { stringIndex: res.padIndex, note: res.note };
   }
 
-  toggleOverdubStepNote(step: number, stringIndex: number): boolean {
-    const added = this.looper.toggleStepNote(step, stringIndex, 0.85);
+  toggleOverdubStepNote(step: number, padIndex: number): boolean {
+    const idx = Math.max(0, Math.min(7, padIndex));
+    const added = this.looper.toggleStepNote(step, idx, 0.85);
     if (added && this.initialized) {
-      const note = SCALES[this.getState().scale].stringNotes[stringIndex];
+      const note = SCALES[this.getState().scale].padNotes[idx];
       const triggerAt = this.safeTime(`lead_${note}`, undefined, 0.004);
       this.triggerActiveLeadVoice(note, '8n', triggerAt, 0.72);
     }

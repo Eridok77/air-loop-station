@@ -96,13 +96,11 @@ export class StageEngine {
 
   private raycaster = new THREE.Raycaster();
   private ndc = new THREE.Vector2();
-  private tempLocal = new THREE.Vector3();
   private dragKnobId: KnobId | null = null;
   private dragStartY = 0;
   private dragStartVal = 0;
-  private isSwipingStrings = false;
-  private lastSwipeLocalX = 0;
-  private lastSwipeLocalZ = 0;
+  private isGlidingPads = false;
+  private lastGlidedPadIndex = -1;
 
   private resizeObserver: ResizeObserver;
 
@@ -336,15 +334,12 @@ export class StageEngine {
       return;
     }
 
-    if (data.kind === 'string') {
+    if (data.kind === 'melodyPad') {
       const idx = data.index as number;
-      this.isSwipingStrings = true;
-      this.tempLocal.copy(hit.point);
-      this.hardware.acousticStrings.group.worldToLocal(this.tempLocal);
-      this.lastSwipeLocalX = this.tempLocal.x;
-      this.lastSwipeLocalZ = this.tempLocal.z;
-      if (this.hardware.acousticStrings.triggerPluck(idx, 0.88, this.telemetry)) {
-        this.callbacks.onStringPluck(idx, 0.88);
+      this.isGlidingPads = true;
+      this.lastGlidedPadIndex = idx;
+      if (this.hardware.performancePads.triggerPad(idx, 0.9, this.telemetry)) {
+        this.callbacks.onStringPluck(idx, 0.9);
       }
     }
   };
@@ -360,43 +355,36 @@ export class StageEngine {
     this.updateNdcFromClient(e.clientX, e.clientY);
     this.raycaster.setFromCamera(this.ndc, this.camera);
 
-    if (this.isSwipingStrings) {
-      const hits = this.raycaster.intersectObjects(this.hardware.acousticStrings.hitTargets, false);
+    if (this.isGlidingPads) {
+      const hits = this.raycaster.intersectObjects(this.hardware.performancePads.hitTargets, false);
       if (hits.length > 0) {
-        this.tempLocal.copy(hits[0].point);
-        this.hardware.acousticStrings.group.worldToLocal(this.tempLocal);
-
-        const crossed = this.hardware.acousticStrings.detectCrossedStrings(
-          this.lastSwipeLocalX,
-          this.lastSwipeLocalZ,
-          this.tempLocal.x,
-          this.tempLocal.z
-        );
-        const speed = Math.min(1, Math.abs(this.tempLocal.x - this.lastSwipeLocalX) * 4.5 + 0.5);
-        for (let i = 0; i < crossed.length; i++) {
-          const sIdx = crossed[i];
-          if (this.hardware.acousticStrings.triggerPluck(sIdx, speed, this.telemetry)) {
-            this.callbacks.onStringPluck(sIdx, speed);
+        const idx = hits[0].object.userData.index as number;
+        this.telemetry.hoveredPadIndex = idx;
+        if (idx !== this.lastGlidedPadIndex) {
+          this.lastGlidedPadIndex = idx;
+          if (this.hardware.performancePads.triggerPad(idx, 0.84, this.telemetry)) {
+            this.callbacks.onStringPluck(idx, 0.84);
           }
         }
-        this.lastSwipeLocalX = this.tempLocal.x;
-        this.lastSwipeLocalZ = this.tempLocal.z;
       }
       return;
     }
 
     const hits = this.raycaster.intersectObjects(this.hardware.interactiveMeshes, false);
     if (hits.length > 0) {
-      const kind = hits[0].object.userData.kind;
-      this.renderer.domElement.style.cursor = kind === 'knob' ? 'ns-resize' : 'pointer';
+      const data = hits[0].object.userData;
+      this.telemetry.hoveredPadIndex = data.kind === 'melodyPad' ? (data.index as number) : -1;
+      this.renderer.domElement.style.cursor = data.kind === 'knob' ? 'ns-resize' : 'pointer';
     } else {
+      this.telemetry.hoveredPadIndex = -1;
       this.renderer.domElement.style.cursor = 'default';
     }
   };
 
   private onPointerUp = (): void => {
     this.dragKnobId = null;
-    this.isSwipingStrings = false;
+    this.isGlidingPads = false;
+    this.lastGlidedPadIndex = -1;
     this.controls.enabled = true;
     this.renderer.domElement.style.cursor = 'default';
   };
@@ -408,25 +396,17 @@ export class StageEngine {
       return;
     }
 
-    // Zero-aiming visual resonance: gently float the warm amber optical focus halo
-    // over the acoustic string chamber aligned to the currently played string & register height.
-    const activeIdx =
-      this.telemetry.activeStringIndex >= 0 && this.telemetry.activeStringIndex < 6
-        ? this.telemetry.activeStringIndex
-        : rh.registerHigh
-        ? 4
-        : 1;
-    const stringLocalX =
-      this.hardware.stringChamberOffset.x + this.hardware.acousticStrings.stringXs[activeIdx];
-    const registerZ = this.hardware.stringChamberOffset.z + (rh.registerHigh ? -0.95 : 0.85);
+    // Float the warm amber optical focus halo directly over the active 3D Performance Pad (0..7)
+    const padIdx = Math.max(0, Math.min(7, rh.airPadIndex));
+    const [px, pz] = this.hardware.performancePads.padCoords[padIdx];
 
     this.telemetry.rightHasWorldPos = true;
-    this.telemetry.rightWorldX = stringLocalX;
-    this.telemetry.rightWorldZ = registerZ;
+    this.telemetry.rightWorldX = this.hardware.stringChamberOffset.x + px;
+    this.telemetry.rightWorldZ = this.hardware.stringChamberOffset.z + pz;
   }
 
-  public triggerVisualPluck(stringIndex: number, velocity: number): void {
-    this.hardware.acousticStrings.triggerPluck(stringIndex, velocity, this.telemetry);
+  public triggerVisualPluck(padIndex: number, velocity: number): void {
+    this.hardware.performancePads.triggerPad(padIndex, velocity, this.telemetry);
   }
 
   private handleResize(): void {
@@ -453,8 +433,8 @@ export class StageEngine {
 
     const state = this.getState();
 
-    // Sync live string cooldown & 3D render preferences
-    this.hardware.acousticStrings.setCooldownMs(state.calibration.stringCooldownMs);
+    // Sync live pad cooldown & 3D render preferences
+    this.hardware.performancePads.setCooldownMs(state.calibration.stringCooldownMs);
     this.bloomPass.enabled = state.renderPrefs.bloomEnabled;
 
     if (state.renderPrefs.pixelRatioCap !== this.lastPixelRatioCap) {

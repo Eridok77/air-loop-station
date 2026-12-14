@@ -29,16 +29,11 @@ interface HysteresisHandMemory {
   fingerCountCandidate: number;
   fingerCountCandidateSince: number | null;
   registerHigh: boolean;
-  prevSmoothX: number | null;
-  prevTimestampMs: number | null;
-  lastStrumMs: number;
+  airPadIndex: number;
+  airPlaying: boolean;
   xFilter: OneEuroFilter;
   yFilter: OneEuroFilter;
 }
-
-const FINGER_TIP_INDICES: [number, number, number, number] = [8, 12, 16, 20];
-// Ring & pinky sit slightly further from thumb in 2D webcam projection, so add gentle ergonomic offsets.
-const FINGER_TAP_OFFSETS: [number, number, number, number] = [0, 0.04, 0.08, 0.11];
 
 function dist2D(a: LandmarkPoint, b: LandmarkPoint): number {
   const dx = a.x - b.x;
@@ -84,10 +79,10 @@ function countExtendedFingers(lm: LandmarkPoint[], palmScale: number): number {
 }
 
 /**
- * Zero-Aiming Dual-Hand Ensemble Classifier:
+ * Zero-Pinch Dual-Hand Ensemble Classifier:
  * - Left Hand: 1..5 extended fingers = Ensemble layer conductor, Fist (0) = Beat Drop, Height = Air Brightness
- * - Right Hand: Thumb-to-Index/Middle/Ring/Pinky taps = 4-note melody (x2 octave registers via hand height),
- *   open-palm horizontal wave = shimmering arpeggio strum sweep.
+ * - Right Hand: Relaxed Open Palm = Air Ribbon / Quantized Auto-Arp (Height = 8 harmonic pads 0..7,
+ *   Horizontal = expression density Slow / Flow / Shimmer), Closed Fist = Instant Rest.
  */
 export class GestureClassifier {
   private leftMem: HysteresisHandMemory = this.createMemory();
@@ -104,9 +99,8 @@ export class GestureClassifier {
       fingerCountCandidate: 5,
       fingerCountCandidateSince: null,
       registerHigh: false,
-      prevSmoothX: null,
-      prevTimestampMs: null,
-      lastStrumMs: 0,
+      airPadIndex: 2,
+      airPlaying: false,
       xFilter: new OneEuroFilter(DEFAULT_CALIBRATION.minCutoff, DEFAULT_CALIBRATION.beta, 1.5),
       yFilter: new OneEuroFilter(DEFAULT_CALIBRATION.minCutoff, DEFAULT_CALIBRATION.beta, 1.5),
     };
@@ -200,15 +194,14 @@ export class GestureClassifier {
     this.leftMem.fist = false;
     this.leftMem.fistCandidateSince = null;
     this.leftMem.fingerCountCandidateSince = null;
-    this.leftMem.prevSmoothX = null;
-    this.leftMem.prevTimestampMs = null;
   }
 
   private clearRightTransient(): void {
     this.rightMem.pinching = false;
+    this.rightMem.fist = false;
+    this.rightMem.fistCandidateSince = null;
+    this.rightMem.airPlaying = false;
     this.rightMem.fingerTaps = [false, false, false, false];
-    this.rightMem.prevSmoothX = null;
-    this.rightMem.prevTimestampMs = null;
   }
 
   private evaluateHand(
@@ -219,7 +212,6 @@ export class GestureClassifier {
     cal: GestureCalibration
   ): HandFrameState {
     const wrist = lm[0];
-    const thumbTip = lm[4];
     const indexTip = lm[8];
     const middleMcp = lm[9];
     const middleTip = lm[12];
@@ -228,7 +220,7 @@ export class GestureClassifier {
 
     const palmScale = Math.max(0.035, dist2D(wrist, middleMcp));
 
-    // 1. Fist hysteresis + debounce
+    // 1. Fist hysteresis + debounce (Left = Beat Drop, Right = Instant Rest)
     const avgTipDist =
       (dist2D(indexTip, wrist) +
         dist2D(middleTip, wrist) +
@@ -238,7 +230,7 @@ export class GestureClassifier {
     const opennessRatio = avgTipDist / palmScale;
     const openness = Math.max(0, Math.min(1, (opennessRatio - 1.0) / 0.9));
 
-    const fistExit = cal.fistEnter + 0.18;
+    const fistExit = cal.fistEnter + 0.16;
     if (!mem.fist) {
       if (opennessRatio < cal.fistEnter) {
         if (mem.fistCandidateSince === null) {
@@ -269,32 +261,7 @@ export class GestureClassifier {
       }
     }
 
-    // 3. 4-Finger Tap Detection (Thumb <-> Index / Middle / Ring / Pinky) with hysteresis & cooldown
-    const tapRatios: [number, number, number, number] = [1, 1, 1, 1];
-    const nextTaps: [boolean, boolean, boolean, boolean] = [...mem.fingerTaps];
-
-    for (let i = 0; i < 4; i++) {
-      const tip = lm[FINGER_TIP_INDICES[i]];
-      const ratio = dist2D(thumbTip, tip) / palmScale;
-      tapRatios[i] = ratio;
-
-      const enter = cal.pinchEnter + FINGER_TAP_OFFSETS[i];
-      const exit = enter + 0.16;
-
-      if (!nextTaps[i]) {
-        if (ratio < enter && nowMs - mem.fingerLastTriggerMs[i] >= Math.max(85, cal.stringCooldownMs)) {
-          nextTaps[i] = true;
-          mem.fingerLastTriggerMs[i] = nowMs;
-        }
-      } else if (ratio > exit) {
-        nextTaps[i] = false;
-      }
-    }
-    mem.fingerTaps = nextTaps;
-    mem.pinching = nextTaps[0] || nextTaps[1] || nextTaps[2] || nextTaps[3];
-    const minTapRatio = Math.min(tapRatios[0], tapRatios[1], tapRatios[2], tapRatios[3]);
-
-    // 4. Palm anchor position & One-Euro smoothing
+    // 3. Palm anchor position & One-Euro smoothing
     const anchor = middleMcp;
     const mirroredRawX = 1 - anchor.x;
     const mappedX = remapActiveZone(mirroredRawX, cal.activeMargin);
@@ -303,51 +270,43 @@ export class GestureClassifier {
     const smoothX = mem.xFilter.filter(mappedX, nowMs);
     const smoothY = mem.yFilter.filter(mappedY, nowMs);
 
-    // 5. Right-hand Octave Register with hysteresis (High vs Low)
-    if (!mem.registerHigh && smoothY < 0.43) {
-      mem.registerHigh = true;
-    } else if (mem.registerHigh && smoothY > 0.51) {
-      mem.registerHigh = false;
+    // 4. Right-hand Zero-Pinch Air Ribbon (Height -> 8 harmonic pads 0..7 with anti-jitter hysteresis)
+    const heightNorm = Math.max(0, Math.min(1, 1 - smoothY));
+    const continuousPad = heightNorm * 7.99;
+    const prevPad = mem.airPadIndex;
+    const padCenter = prevPad + 0.5;
+    if (Math.abs(continuousPad - padCenter) > 0.62) {
+      mem.airPadIndex = Math.max(0, Math.min(7, Math.floor(continuousPad)));
     }
+    mem.registerHigh = mem.airPadIndex >= 4;
 
-    // 6. Right-hand Horizontal Open-Palm Air Strum Sweep impulse
-    let strumEvent: -1 | 0 | 1 = 0;
-    if (
-      role === 'right' &&
-      mem.prevSmoothX !== null &&
-      mem.prevTimestampMs !== null
-    ) {
-      const dtSec = Math.max(0.012, (nowMs - mem.prevTimestampMs) / 1000);
-      const vx = (smoothX - mem.prevSmoothX) / dtSec;
-      if (
-        !mem.pinching &&
-        openness > 0.42 &&
-        Math.abs(vx) > 1.38 &&
-        nowMs - mem.lastStrumMs > 440
-      ) {
-        strumEvent = vx > 0 ? 1 : -1;
-        mem.lastStrumMs = nowMs;
-      }
-    }
-    mem.prevSmoothX = smoothX;
-    mem.prevTimestampMs = nowMs;
+    // Horizontal motion across right half (0.35..0.95) smoothly controls arp density 0..1
+    const airDensity =
+      role === 'right'
+        ? Math.max(0, Math.min(1, (smoothX - 0.35) / 0.58))
+        : 0.5;
+
+    // Open palm plays smoothly; closing hand to fist rests immediately
+    mem.airPlaying = role === 'right' ? !mem.fist && openness > 0.32 : false;
 
     return {
       visible: true,
       x: smoothX,
       y: smoothY,
       z: anchor.z,
-      pinching: mem.pinching,
+      pinching: mem.airPlaying,
       fist: mem.fist,
       openness,
-      pinchRatio: minTapRatio,
+      pinchRatio: opennessRatio,
       opennessRatio,
       fingerCount: mem.stableFingerCount,
       rawFingerCount: rawCount,
-      fingerTaps: nextTaps,
-      fingerTapRatios: tapRatios,
+      fingerTaps: [false, false, false, false],
+      fingerTapRatios: [1, 1, 1, 1],
       registerHigh: mem.registerHigh,
-      strumEvent,
+      airPadIndex: mem.airPadIndex,
+      airDensity,
+      airPlaying: mem.airPlaying,
     };
   }
 }

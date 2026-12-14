@@ -9,7 +9,7 @@ export function GestureHintDrawer({ open, onClose }: GestureHintDrawerProps) {
   if (!open) return null;
 
   return (
-    <aside className="guide-drawer" role="dialog" aria-label="双手合奏家手势与快捷键指南">
+    <aside className="guide-drawer" role="dialog" aria-label="双手合奏手势与快捷键指南">
       <div className="guide-header">
         <span className="guide-title">AIR LOOP · 演奏与快捷指令指南</span>
         <button
@@ -23,10 +23,10 @@ export function GestureHintDrawer({ open, onClose }: GestureHintDrawerProps) {
       </div>
 
       <section className="guide-section">
-        <h3>KEYBOARD PLAY · 桌面键盘 8 音直弹与快捷键</h3>
+        <h3>KEYBOARD PLAY · 桌面键盘 8 键直弹与快捷键</h3>
         <div className="kbd-grid">
           <div className="kbd-item">
-            <span>演奏 8 音和谐音阶</span>
+            <span>敲击 8 枚和谐打击垫</span>
             <kbd className="kbd-key">A–K</kbd>
           </div>
           <div className="kbd-item">
@@ -69,6 +69,21 @@ export function GestureHintDrawer({ open, onClose }: GestureHintDrawerProps) {
       </section>
 
       <section className="guide-section">
+        <h3>RIGHT HAND · 无捏指空气音带（特雷门式自动量化）</h3>
+        <ul className="guide-list">
+          <li>
+            <strong>自然张开手掌 + 上下轻移</strong>：完全无需捏手指！手掌高度平滑映射右侧 <strong>8 枚和谐打击垫（低音 → 高音）</strong>，随节拍自动流淌和谐旋律。
+          </li>
+          <li>
+            <strong>手掌左右轻移</strong>：连续调节演奏疏密——<strong>偏左=舒缓长音 · 居中=流畅旋律 · 偏右=华丽流光琶音</strong>。
+          </li>
+          <li>
+            <strong>轻握拳 / 放下手</strong>：瞬间静音休止，零误触、零手累。
+          </li>
+        </ul>
+      </section>
+
+      <section className="guide-section">
         <h3>LEFT HAND · 左手乐队指挥 &amp; 空间氛围</h3>
         <ul className="guide-list">
           <li>
@@ -79,18 +94,6 @@ export function GestureHintDrawer({ open, onClose }: GestureHintDrawerProps) {
           </li>
           <li>
             <strong>手掌上下微抬</strong>：温和塑形空间明暗与混响（始终保留温暖中频）。
-          </li>
-        </ul>
-      </section>
-
-      <section className="guide-section">
-        <h3>RIGHT HAND · 右手五指空气乐器（零瞄准）</h3>
-        <ul className="guide-list">
-          <li>
-            <strong>大拇指轻触食 / 中 / 无名 / 小指</strong>：直接奏响当前调式 4 个黄金音符；<strong>抬高手掌自动切高音区</strong>，轻松覆盖 8 音。
-          </li>
-          <li>
-            <strong>张掌左右轻挥</strong>：触发华丽<strong>自动琶音扫弦</strong>（右挥上行、左挥下行），3D 铜弦同步共鸣发光。
           </li>
         </ul>
       </section>

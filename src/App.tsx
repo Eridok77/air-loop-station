@@ -23,7 +23,7 @@ const STAGE_VIEWS: { id: Exclude<CameraViewMode, 'free'>; label: string; title: 
   { id: 'front', label: 'FRONT', title: '正面居中视角' },
   { id: 'studio', label: '3/4', title: '3/4 棚拍展示视角' },
   { id: 'top', label: 'TOP', title: '俯视演奏视角' },
-  { id: 'strings', label: 'STRINGS', title: '右侧 6 弦特写视角' },
+  { id: 'strings', label: 'PADS', title: '右侧 8 键打击垫特写视角' },
 ];
 
 export function App() {

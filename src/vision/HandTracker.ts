@@ -247,10 +247,23 @@ export class HandTracker {
       ctx.stroke();
 
       ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(232, 225, 213, 0.56)';
+      ctx.fillStyle = 'rgba(232, 225, 213, 0.58)';
       ctx.font = '600 11px "Barlow Condensed", "Noto Sans SC", sans-serif';
-      ctx.fillText('L · 1-5 指指挥乐队 / 握拳 DROP', w * m + 6, h * m + 14);
-      ctx.fillText('R · 拇指触四指弹音 / 横挥琶音', splitX + 8, h * m + 14);
+      ctx.fillText('L · 1–5 指指挥乐队 / 握拳 DROP', w * m + 6, h * m + 14);
+      ctx.fillText('R · 张掌上下选音 / 左右控疏密 / 握拳休止', splitX + 8, h * m + 14);
+
+      // Subtle 8-band pitch ribbon ticks on right edge of active zone
+      const zoneTop = h * m;
+      const zoneH = h * (1 - m * 2);
+      const bandH = zoneH / 8;
+      const rightEdge = w * (1 - m);
+      for (let b = 0; b < 8; b++) {
+        const y = zoneTop + b * bandH;
+        const padIdx = 7 - b;
+        const isHot = right.visible && right.airPlaying && right.airPadIndex === padIdx;
+        ctx.fillStyle = isHot ? 'rgba(235, 166, 74, 0.42)' : 'rgba(232, 225, 213, 0.08)';
+        ctx.fillRect(rightEdge - 18, y + 1, 16, bandH - 2);
+      }
     }
     ctx.restore();
 
@@ -323,10 +336,10 @@ export class HandTracker {
           ? isDrop
             ? 'L · DROP'
             : `L · ${hand.fingerCount}F`
-          : isPinch
-          ? `R · TAP (${hand.registerHigh ? 'HI' : 'LO'})`
+          : hand.airPlaying
+          ? `R · PAD 0${hand.airPadIndex + 1}`
           : detailed
-          ? `R · ${hand.registerHigh ? 'HIGH' : 'LOW'}`
+          ? 'R · REST'
           : 'R';
       ctx.fillText(badgeText, cx + 11, cy - 6);
     };

@@ -22,7 +22,7 @@ export function AudioUnlockOverlay({ controller }: AudioUnlockOverlayProps) {
       aria-label="启动 AIR LOOP 音频引擎"
     >
       <Power size={14} aria-hidden="true" />
-      <span>点击启动模拟音频引擎，或按 Space / 直接拨动 3D 琴弦</span>
+      <span>点击启动模拟音频引擎，或按 Space / 直接敲击 3D 打击垫</span>
       <span className="unlock-pill">POWER ON</span>
     </button>
   );

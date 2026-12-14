@@ -73,7 +73,7 @@ export function PatchSequencerPage({ controller }: PatchSequencerPageProps) {
   const drumGrid = controller.audio.getDrumGrid(genre, tracks.drums.pattern);
   const leadNotes = controller.audio.getOverdubNotes();
   const leadNoteSet = new Set(leadNotes.map((n) => `${n.step}:${n.stringIndex}`));
-  const scaleNotes = SCALES[scale].stringNotes;
+  const padNotes = SCALES[scale].padNotes;
   const activeStep16 = currentStep % 16;
 
   return (
@@ -239,7 +239,7 @@ export function PatchSequencerPage({ controller }: PatchSequencerPageProps) {
             </div>
 
             <div className="lead-roll-scroll">
-              <div className="lead-roll-grid" role="grid" aria-label="64 步 6 弦主旋律编排">
+              <div className="lead-roll-grid" role="grid" aria-label="64 步 8 键主旋律编排">
                 <div className="lead-bar-ruler" aria-hidden="true">
                   <span />
                   <span className="lead-bar-mark">BAR 01</span>
@@ -247,19 +247,19 @@ export function PatchSequencerPage({ controller }: PatchSequencerPageProps) {
                   <span className="lead-bar-mark">BAR 03</span>
                   <span className="lead-bar-mark">BAR 04</span>
                 </div>
-                {[5, 4, 3, 2, 1, 0].map((stringIdx) => (
-                  <div key={stringIdx} className="lead-roll-row" role="row">
+                {[7, 6, 5, 4, 3, 2, 1, 0].map((padIdx) => (
+                  <div key={padIdx} className="lead-roll-row" role="row">
                     <button
                       type="button"
                       className="lead-note-label"
-                      onClick={() => void controller.handleStringPluck(stringIdx, 0.85)}
-                      title="点击试听该琴弦音高"
+                      onClick={() => void controller.handleStringPluck(padIdx, 0.88)}
+                      title="点击试听该打击垫音高"
                     >
-                      S{stringIdx + 1} · {scaleNotes[stringIdx]}
+                      P{padIdx + 1} · {padNotes[padIdx]}
                     </button>
                     <div className="lead-roll-steps">
                       {Array.from({ length: 64 }).map((_, st) => {
-                        const on = leadNoteSet.has(`${st}:${stringIdx}`);
+                        const on = leadNoteSet.has(`${st}:${padIdx}`);
                         const isHead = isPlaying && currentStep === st;
                         const isBarStart = st % 16 === 0;
                         return (
@@ -270,8 +270,8 @@ export function PatchSequencerPage({ controller }: PatchSequencerPageProps) {
                               isBarStart ? 'bar-start' : ''
                             }`}
                             aria-pressed={on}
-                            aria-label={`弦 ${stringIdx + 1} 第 ${st + 1} 步`}
-                            onClick={() => void controller.toggleLeadRollNote(st, stringIdx)}
+                            aria-label={`打击垫 ${padIdx + 1} 第 ${st + 1} 步`}
+                            onClick={() => void controller.toggleLeadRollNote(st, padIdx)}
                           />
                         );
                       })}

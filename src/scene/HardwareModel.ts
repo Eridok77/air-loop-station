@@ -3,7 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { KnobId, RealtimeTelemetry, TrackId, WorkstationState } from '../store/types';
 import { ProceduralMaterialSet } from './ProceduralMaterials';
 import { VuMeterCanvas } from './VuMeterCanvas';
-import { AcousticStrings } from './AcousticStrings';
+import { PerformancePads } from './PerformancePads';
 
 export type ToggleId = 'power' | 'bypass' | 'overdub';
 
@@ -61,7 +61,7 @@ function createSoftAmberBounceTexture(): THREE.CanvasTexture {
 export class HardwareModel {
   public readonly root = new THREE.Group();
   public readonly consoleTopGroup = new THREE.Group();
-  public readonly acousticStrings: AcousticStrings;
+  public readonly performancePads: PerformancePads;
   public readonly interactiveMeshes: THREE.Mesh[] = [];
 
   private inputVu: VuMeterCanvas;
@@ -94,7 +94,11 @@ export class HardwareModel {
 
     this.inputVu = new VuMeterCanvas('VU');
     this.outputVu = new VuMeterCanvas('VU');
-    this.acousticStrings = new AcousticStrings(mats.brass, mats.darkChrome);
+    this.performancePads = new PerformancePads(
+      mats.brushedAluminum,
+      mats.brass,
+      mats.bakelite
+    );
 
     this.buildGroundedWedgeBaseAndCable();
     this.buildBeveledWalnutFrame();
@@ -624,9 +628,9 @@ export class HardwareModel {
     floor.receiveShadow = true;
     this.consoleTopGroup.add(floor);
 
-    this.acousticStrings.group.position.copy(this.stringChamberOffset);
-    this.consoleTopGroup.add(this.acousticStrings.group);
-    this.acousticStrings.hitTargets.forEach((m) => this.interactiveMeshes.push(m));
+    this.performancePads.group.position.copy(this.stringChamberOffset);
+    this.consoleTopGroup.add(this.performancePads.group);
+    this.performancePads.hitTargets.forEach((m) => this.interactiveMeshes.push(m));
   }
 
   hitTestAirControl(
@@ -740,18 +744,20 @@ export class HardwareModel {
       }
     });
 
-    this.acousticStrings.update(dt, telemetry);
+    this.performancePads.syncScale(state.scale);
+    this.performancePads.update(dt, state.poweredOn, telemetry);
   }
 
   refreshTypography(): void {
     this.inputVu.refreshTypography();
     this.outputVu.refreshTypography();
+    this.performancePads.refreshTypography();
   }
 
   dispose(): void {
     this.inputVu.dispose();
     this.outputVu.dispose();
-    this.acousticStrings.dispose();
+    this.performancePads.dispose();
     this.ownedGeometries.forEach((g) => g.dispose());
     this.ownedMaterials.forEach((m) => m.dispose());
     this.ownedTextures.forEach((t) => t.dispose());

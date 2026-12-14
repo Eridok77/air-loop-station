@@ -31,9 +31,11 @@ export class InputController {
   private airBeatDropActive = false;
   private recTimer: number | null = null;
   private lastFilterStoreSync = 0;
-  private prevRightTaps: [boolean, boolean, boolean, boolean] = [false, false, false, false];
   private lastLeftEnsembleLayers: number | null = null;
-  private strumTimers: number[] = [];
+  private lastAirPadIndex = -1;
+  private lastAirNoteTimeMs = 0;
+  private lastAirArpStep = -1;
+  private airArpCycle = 0;
   private tapTimes: number[] = [];
   private preSoloSnapshot: Record<TrackId, boolean> | null = null;
   private momentaryDropActive = false;
@@ -42,6 +44,7 @@ export class InputController {
     this.audio = new AudioEngine(() => workstationStore.getState(), {
       onStepChange: (stepIndex, beatIndex) => {
         workstationStore.setTransportStep(stepIndex, beatIndex);
+        this.onTransportSixteenthStep(stepIndex);
       },
       onOverdubPluckVisual: (stringIndex, velocity) => {
         this.visualPluckHandler?.(stringIndex, velocity);
@@ -522,9 +525,8 @@ export class InputController {
     const status = workstationStore.getState().cameraStatus;
     if (status === 'active' || status === 'loading') {
       this.handTracker.stop();
-      this.clearStrumTimers();
-      this.prevRightTaps = [false, false, false, false];
       this.lastLeftEnsembleLayers = null;
+      this.lastAirPadIndex = -1;
       this.releaseAirBeatDropIfNeeded();
       realtimeTelemetry.filterHaloActive = false;
       realtimeTelemetry.rightHoverTarget = null;
@@ -533,7 +535,7 @@ export class InputController {
       await this.ensureAudioUnlocked(false);
       const started = await this.handTracker.start();
       if (started) {
-        workstationStore.showToast('双手合奏家已开启 · 左手1-5指指挥乐队 · 右手四指轻触弹音');
+        workstationStore.showToast('隔空合奏已开启 · 左手 1–5 指指挥 · 右手张掌轻移自动流淌旋律');
       }
     }
   }
@@ -578,11 +580,6 @@ export class InputController {
     }
   }
 
-  private clearStrumTimers(): void {
-    this.strumTimers.forEach((id) => window.clearTimeout(id));
-    this.strumTimers = [];
-  }
-
   private applyLeftEnsembleLayers(fingerCount: number): void {
     const s = workstationStore.getState();
     // Respect external MP3 solo mode so left hand doesn't unexpectedly turn built-in drums back on
@@ -611,30 +608,53 @@ export class InputController {
     }
   }
 
-  private triggerAirArpeggioSweep(direction: -1 | 1, registerHigh: boolean): void {
-    this.clearStrumTimers();
-    const order = direction > 0 ? [0, 1, 2, 3] : [3, 2, 1, 0];
-    if (!workstationStore.getState().poweredOn) {
+  private fireAirRibbonNote(padIndex: number, velocity: number, recordIfArmed: boolean): void {
+    const state = workstationStore.getState();
+    if (!state.poweredOn) {
       void this.ensureAudioUnlocked(true);
     }
-    order.forEach((fingerIdx, stepPos) => {
-      const timerId = window.setTimeout(() => {
-        const vel = Math.max(0.55, 0.88 - stepPos * 0.06);
-        const res = this.audio.pluckFingerNote(fingerIdx, registerHigh, vel, true);
-        realtimeTelemetry.activeStringIndex = res.stringIndex;
-        this.visualPluckHandler?.(res.stringIndex, vel);
-      }, stepPos * 55);
-      this.strumTimers.push(timerId);
-    });
-    // Add one crowning high note at the end of an ascending sweep for harp-like shimmer
-    if (direction > 0) {
-      const crownId = window.setTimeout(() => {
-        const res = this.audio.pluckFingerNote(3, true, 0.78, false);
-        realtimeTelemetry.activeStringIndex = res.stringIndex;
-        this.visualPluckHandler?.(res.stringIndex, 0.8);
-      }, order.length * 55 + 10);
-      this.strumTimers.push(crownId);
-    }
+    const clamped = Math.max(0, Math.min(7, padIndex));
+    const res = this.audio.pluckString(clamped, velocity, recordIfArmed);
+    realtimeTelemetry.activeStringIndex = res.padIndex;
+    const density = realtimeTelemetry.rightHand.airDensity;
+    const feel = density < 0.35 ? '舒缓' : density < 0.72 ? '流畅' : '流光琶音';
+    realtimeTelemetry.rightHoverTarget = `PAD 0${res.padIndex + 1} · ${res.note}（${feel}）`;
+    this.visualPluckHandler?.(res.padIndex, velocity);
+  }
+
+  /**
+   * Beat-synced quantized Auto-Arp pulse triggered whenever the user holds an open right palm in view.
+   * Horizontal hand position smoothly morphs cadence between 1/4 Slow, 1/8 Flow, and 1/16 Shimmer!
+   */
+  private onTransportSixteenthStep(stepIndex: number): void {
+    const rh = realtimeTelemetry.rightHand;
+    if (!rh.visible || !rh.airPlaying) return;
+    if (stepIndex === this.lastAirArpStep) return;
+
+    const density = rh.airDensity;
+    const stride = density < 0.35 ? 4 : density < 0.72 ? 2 : 1;
+    if (stepIndex % stride !== 0) return;
+
+    const now = performance.now();
+    const minGap = Math.max(65, workstationStore.getState().calibration.stringCooldownMs);
+    if (now - this.lastAirNoteTimeMs < minGap) return;
+
+    this.lastAirArpStep = stepIndex;
+    this.lastAirNoteTimeMs = now;
+
+    // Musical harmonic intervals orbiting the user's chosen height pad
+    const offsets =
+      density < 0.35
+        ? [0, 0, 2, 0]
+        : density < 0.72
+        ? [0, 1, 0, 2]
+        : [0, 1, 2, 1];
+    const offset = offsets[this.airArpCycle % offsets.length];
+    this.airArpCycle = (this.airArpCycle + 1) % 64;
+
+    const targetPad = Math.max(0, Math.min(7, rh.airPadIndex + offset));
+    const vel = 0.62 + density * 0.28;
+    this.fireAirRibbonNote(targetPad, vel, true);
   }
 
   private handleAirHands(left: HandFrameState, right: HandFrameState, fps: number): void {
@@ -686,33 +706,30 @@ export class InputController {
       this.releaseAirBeatDropIfNeeded();
     }
 
-    // ── RIGHT HAND: Zero-Aiming 4-Finger Tap Melody + Height Octave + Horizontal Air Strum ──
-    if (right.visible) {
-      const fingerNames = ['食指', '中指', '无名指', '小指'];
-      for (let f = 0; f < 4; f++) {
-        const tappedNow = right.fingerTaps[f];
-        if (tappedNow && !this.prevRightTaps[f]) {
-          if (!workstationStore.getState().poweredOn) {
-            void this.ensureAudioUnlocked(true);
-          }
-          const res = this.audio.pluckFingerNote(f, right.registerHigh, 0.9, true);
-          realtimeTelemetry.activeStringIndex = res.stringIndex;
-          realtimeTelemetry.rightHoverTarget = `${fingerNames[f]} · ${res.note}（${
-            right.registerHigh ? '高音区' : '低音区'
-          }）`;
-          this.visualPluckHandler?.(res.stringIndex, 0.92);
+    // ── RIGHT HAND: Zero-Pinch Air Ribbon & Quantized Auto-Arp (Open Palm Plays, Fist Rests) ──
+    if (right.visible && right.airPlaying) {
+      const now = performance.now();
+      const s = workstationStore.getState();
+      const minGap = Math.max(70, s.calibration.stringCooldownMs);
+
+      // Immediate responsive note whenever gliding hand vertically to a new harmonic pad
+      if (right.airPadIndex !== this.lastAirPadIndex && now - this.lastAirNoteTimeMs >= minGap) {
+        this.lastAirPadIndex = right.airPadIndex;
+        this.lastAirNoteTimeMs = now;
+        this.airArpCycle = 1;
+        this.fireAirRibbonNote(right.airPadIndex, 0.72 + right.airDensity * 0.22, true);
+      } else if (!s.isPlaying) {
+        // Fallback gentle pulse even if Transport is paused so user still hears immediate feedback
+        const intervalMs = right.airDensity < 0.35 ? 520 : right.airDensity < 0.72 ? 320 : 190;
+        if (now - this.lastAirNoteTimeMs >= intervalMs) {
+          this.lastAirNoteTimeMs = now;
+          this.fireAirRibbonNote(right.airPadIndex, 0.7 + right.airDensity * 0.2, false);
         }
       }
-      this.prevRightTaps = [...right.fingerTaps];
-
-      if (right.strumEvent !== 0) {
-        this.triggerAirArpeggioSweep(right.strumEvent, right.registerHigh);
-        realtimeTelemetry.rightHoverTarget =
-          right.strumEvent > 0 ? '横挥上行琶音 ✨' : '横挥下行琶音 ✨';
-      }
     } else {
-      this.prevRightTaps = [false, false, false, false];
-      realtimeTelemetry.rightHoverTarget = null;
+      this.lastAirPadIndex = -1;
+      realtimeTelemetry.rightHoverTarget =
+        right.visible && right.fist ? '轻握拳 · 静音休止（张掌继续演奏）' : null;
     }
   }
 
@@ -729,7 +746,6 @@ export class InputController {
   }
 
   dispose(): void {
-    this.clearStrumTimers();
     if (this.recTimer !== null) {
       window.clearInterval(this.recTimer);
       this.recTimer = null;

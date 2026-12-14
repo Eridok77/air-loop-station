@@ -20,46 +20,46 @@ interface PracticeEtude {
 const PRACTICE_ETUDES: PracticeEtude[] = [
   {
     id: 'etude_1',
-    title: '入门第一曲 · 禅意手碟四指漫步',
-    subtitle: '84 BPM · D Dorian · 慢速 4 拍，闭眼都能弹好听',
+    title: '入门第一曲 · 禅意手碟升降滑音',
+    subtitle: '84 BPM · D Dorian · 完全不捏指，抬手就能流淌旋律',
     presetId: 'builtin_rainy_rhodes',
-    motionTip: '完全不用看屏幕瞄准！右手放在胸前，每拍用大拇指顺次轻触食指 → 中指 → 无名指 → 小指。',
+    motionTip: '放松张开右手掌，像托着气球一样缓慢从胸口抬高到眉间再落回，系统自动对齐节拍弹出禅意手碟旋律！',
     steps: [
-      { beat: '第1拍', fingerLabel: '食指', hint: '低音区轻触' },
-      { beat: '第2拍', fingerLabel: '中指', hint: '低音区轻触' },
-      { beat: '第3拍', fingerLabel: '无名指', hint: '低音区轻触' },
-      { beat: '第4拍', fingerLabel: '小指', hint: '余韵收束' },
+      { beat: '第1拍', fingerLabel: '右掌低位', hint: '温暖根音起音' },
+      { beat: '第2拍', fingerLabel: '缓缓上抬', hint: '中音区舒缓漫步' },
+      { beat: '第3拍', fingerLabel: '抬至高位', hint: '清亮高音绽放' },
+      { beat: '第4拍', fingerLabel: '轻握右拳', hint: '余韵呼吸留白' },
     ],
   },
   {
     id: 'etude_2',
-    title: '进阶合奏 · 双手指挥与高低八度对话',
-    subtitle: '112 BPM · C 五声音阶 · 左手控编曲，右手弹旋律',
+    title: '进阶合奏 · 左手乐队指挥 × 右手流光琶音',
+    subtitle: '112 BPM · C 五声音阶 · 左手控编曲，右手左右控疏密',
     presetId: 'builtin_midnight_tape',
-    motionTip: '左手先比 2 指（鼓+贝斯）蓄势，第 3 拍张开 5 指全乐队爆发，右手同时抬高切到高音区轻挥琶音！',
+    motionTip: '左手先比 2 指（鼓+贝斯），右手放在中间偏左舒缓弹奏；第 3 拍左手张开 5 指爆发，右手顺势向右移出华丽 1/16 流光琶音！',
     steps: [
       { beat: '第1拍', fingerLabel: '左 2 指', hint: '极简鼓+贝斯' },
-      { beat: '第2拍', fingerLabel: '右食→无名', hint: '低音区点缀' },
-      { beat: '第3拍', fingerLabel: '左 5 指全张', hint: '全乐队爆发' },
-      { beat: '第4拍', fingerLabel: '右抬手横挥', hint: '高音华丽琶音' },
+      { beat: '第2拍', fingerLabel: '右掌居中', hint: '1/8 流畅旋律' },
+      { beat: '第3拍', fingerLabel: '左 5 指全张', hint: '全乐队满编' },
+      { beat: '第4拍', fingerLabel: '右掌右移抬高', hint: '1/16 高音琶音' },
     ],
   },
   {
     id: 'etude_3',
-    title: '氛围自由 · 电影感空灵玻璃钟琴',
-    subtitle: '74 BPM · G Lydian · 超长混响零节奏压力',
+    title: '桌面键盘 / 打击垫即兴 · 8 键手碟演奏',
+    subtitle: '74 BPM · G Lydian · 无需摄像头，鼠标或 A–K 键一样丝滑',
     presetId: 'builtin_celestial_harp',
-    motionTip: '忘记节拍器：右手随心用拇指轻触不同手指，偶尔张开手掌像抚过微风一样左右轻挥，左手握拳留白再张开。',
+    motionTip: '直接点击 3D 右侧 8 枚发光打击垫（或按键盘 A S D F G H J K），按住 B 键感受瞬时 Beat Drop！',
     steps: [
-      { beat: '自由起音', fingerLabel: '右食指', hint: '低音铺底' },
-      { beat: '抬手升华', fingerLabel: '右无名/小指', hint: '高音区闪烁' },
-      { beat: '风铃滑音', fingerLabel: '张掌右挥', hint: '自动上行琶音' },
-      { beat: '呼吸留白', fingerLabel: '左手轻握', hint: '短暂安静再绽放' },
+      { beat: '第1拍', fingerLabel: 'PAD 1 / A', hint: '低音铺底' },
+      { beat: '第2拍', fingerLabel: 'PAD 3 / D', hint: '三度上行' },
+      { beat: '第3拍', fingerLabel: 'PAD 5 / G', hint: '五度开阔' },
+      { beat: '第4拍', fingerLabel: 'PAD 8 / K', hint: '高音星尘收尾' },
     ],
   },
 ];
 
-function PoseSvg({ kind }: { kind: 'layers' | 'fist' | 'fingerTap' | 'airStrum' }) {
+function PoseSvg({ kind }: { kind: 'layers' | 'fist' | 'airRibbon' | 'airDensity' }) {
   return (
     <svg viewBox="0 0 120 84" className="pose-svg" aria-hidden="true">
       <rect x="1" y="1" width="118" height="82" rx="6" fill="#0f1114" stroke="rgba(200,163,102,0.22)" />
@@ -78,7 +78,16 @@ function PoseSvg({ kind }: { kind: 'layers' | 'fist' | 'fingerTap' | 'airStrum' 
               strokeWidth="1.4"
             />
           ))}
-          <text x="60" y="18" textAnchor="middle" fill="#ffd28a" fontSize="10" fontWeight="600" letterSpacing="1.2" fontFamily="'Barlow Condensed', sans-serif">
+          <text
+            x="60"
+            y="18"
+            textAnchor="middle"
+            fill="#ffd28a"
+            fontSize="10"
+            fontWeight="600"
+            letterSpacing="1.2"
+            fontFamily="'Barlow Condensed', sans-serif"
+          >
             1F → 5F ENSEMBLE
           </text>
         </>
@@ -91,54 +100,66 @@ function PoseSvg({ kind }: { kind: 'layers' | 'fist' | 'fingerTap' | 'airStrum' 
           <circle cx="60" cy="48" r="3" fill="#ff8b80" />
         </>
       )}
-      {kind === 'fingerTap' && (
+      {kind === 'airRibbon' && (
         <>
-          {[28, 49, 71, 92].map((cx, idx) => (
-            <g key={cx}>
-              <circle
-                cx={cx}
-                cy={idx === 1 ? 30 : 38}
-                r={idx === 1 ? 10 : 8}
-                fill={idx === 1 ? 'rgba(255,216,144,0.34)' : 'rgba(240,165,69,0.14)'}
-                stroke={idx === 1 ? '#ffe3a8' : 'rgba(200,163,102,0.55)'}
-                strokeWidth="1.6"
-              />
-              <text
-                x={cx}
-                y={idx === 1 ? 33 : 41}
-                textAnchor="middle"
-                fill="#ffe3a8"
-                fontSize="8.5"
-                fontFamily="sans-serif"
-              >
-                {['食', '中', '无', '小'][idx]}
-              </text>
-            </g>
+          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+            <rect
+              key={i}
+              x={22}
+              y={64 - i * 7}
+              width={i === 5 ? 34 : 22}
+              height="4.5"
+              rx="1.5"
+              fill={i === 5 ? '#ffd28a' : 'rgba(240,165,69,0.28)'}
+            />
           ))}
-          <path d="M49 62 Q49 48 49 41" stroke="#ffd28a" strokeWidth="2" strokeDasharray="3 2" />
-          <circle cx="49" cy="64" r="5" fill="#f0a545" />
-          <text x="72" y="67" fill="rgba(232,225,213,0.68)" fontSize="8" fontFamily="sans-serif">
-            拇指轻触即响
+          <path d="M76 62 V20" stroke="#f0a545" strokeWidth="1.8" strokeDasharray="3 2" />
+          <path d="M71 25 L76 18 L81 25" fill="none" stroke="#ffd28a" strokeWidth="1.8" />
+          <circle cx="76" cy="31" r="7" fill="rgba(255,216,144,0.28)" stroke="#ffd28a" strokeWidth="1.6" />
+          <text
+            x="96"
+            y="45"
+            textAnchor="middle"
+            fill="#ffd28a"
+            fontSize="9"
+            fontWeight="600"
+            fontFamily="'Barlow Condensed', sans-serif"
+          >
+            8 PADS
           </text>
         </>
       )}
-      {kind === 'airStrum' && (
+      {kind === 'airDensity' && (
         <>
-          <path d="M18 52 Q60 20 102 42" fill="none" stroke="#f0a545" strokeWidth="2.2" strokeDasharray="4 3" />
-          <path d="M97 37 L103 42 L96 46" fill="none" stroke="#ffd28a" strokeWidth="1.8" />
-          {[28, 46, 64, 82].map((x, idx) => (
-            <circle
-              key={x}
-              cx={x}
-              cy={47 - idx * 6}
-              r={4 + idx * 0.7}
-              fill="rgba(255,220,152,0.32)"
-              stroke="#ffd28a"
-              strokeWidth="1.4"
-            />
+          <path d="M18 44 H102" stroke="rgba(232,225,213,0.28)" strokeWidth="1.4" />
+          <circle cx="28" cy="44" r="5" fill="rgba(240,165,69,0.35)" stroke="#f0a545" strokeWidth="1.4" />
+          {[52, 62].map((x) => (
+            <circle key={x} cx={x} cy="44" r="4" fill="rgba(240,165,69,0.55)" stroke="#ffd28a" strokeWidth="1.2" />
           ))}
-          <text x="60" y="72" textAnchor="middle" fill="rgba(232,225,213,0.74)" fontSize="9.5" fontWeight="600" letterSpacing="1" fontFamily="'Barlow Condensed', sans-serif">
-            OPEN PALM WAVE → ARP
+          {[78, 85, 92, 99].map((x) => (
+            <circle key={x} cx={x} cy="44" r="3.2" fill="#ffd28a" />
+          ))}
+          <text
+            x="60"
+            y="22"
+            textAnchor="middle"
+            fill="#ffd28a"
+            fontSize="9.5"
+            fontWeight="600"
+            letterSpacing="1"
+            fontFamily="'Barlow Condensed', sans-serif"
+          >
+            SLOW → FLOW → ARP
+          </text>
+          <text
+            x="60"
+            y="68"
+            textAnchor="middle"
+            fill="rgba(232,225,213,0.68)"
+            fontSize="8.5"
+            fontFamily="'Noto Sans SC', sans-serif"
+          >
+            左右轻移控疏密 · 握拳即停
           </text>
         </>
       )}
@@ -168,9 +189,9 @@ export function AcademyPage({ controller }: AcademyPageProps) {
   const lessons = [
     {
       num: '01',
-      title: '点亮模拟工作站，感受默认「空灵手碟」',
+      title: '点亮模拟工作站，敲击右侧 8 枚复古打击垫',
       done: poweredOn,
-      desc: '工作站内置 6 轨立体声伴奏与 6 种专为隔空手势精挑的艺术乐器（默认空灵手碟 Handpan），打开即刻进入温暖模拟录音棚。',
+      desc: '工作站内置 6 轨立体声伴奏、6 种精选艺术乐器（默认空灵手碟）与 8 枚琥珀背光打击垫，鼠标滑点或按 A–K 键即可演奏。',
       actionLabel: poweredOn ? '已启动 · 去舞台' : '立即点亮硬件',
       onAction: () => {
         void controller.ensureAudioUnlocked(true);
@@ -179,9 +200,9 @@ export function AcademyPage({ controller }: AcademyPageProps) {
     },
     {
       num: '02',
-      title: '开启摄像头，体验零瞄准「双手合奏家」',
+      title: '开启摄像头，体验零捏指「空气音带」',
       done: cameraStatus === 'active',
-      desc: '完全不需要在空中瞄准任何小按钮或细琴弦！系统自动识别真实左右手，抬起双手即可像音乐家一样自然演奏。',
+      desc: '完全不需要捏手指或瞄准细弦！自然举起放松的双手，像特雷门琴和乐队指挥一样轻松隔空演奏。',
       actionLabel: cameraStatus === 'active' ? '已开启 · 去调试手感' : '开启摄像头追踪',
       onAction: () => {
         if (cameraStatus === 'active') {
@@ -193,9 +214,9 @@ export function AcademyPage({ controller }: AcademyPageProps) {
     },
     {
       num: '03',
-      title: '右手四指轻触弹旋律 + 横挥出华丽琶音',
+      title: '右手张掌上下选音 + 左右控疏密，轻握即停',
       done: overdubNoteCount > 0,
-      desc: '用右手大拇指分别轻触食/中/无名/小指，直接弹出和谐调式音符；手掌抬高切到高音区、张掌左右一挥即可带出流光琶音！',
+      desc: '自然张开右手掌，上下轻移选择 8 个和谐音高、左右轻移在「舒缓长音 / 流畅旋律 / 流光琶音」间切换，握拳瞬间静音！',
       actionLabel: '载入慢速手碟练习曲',
       onAction: () => void handleStartPractice(PRACTICE_ETUDES[0], false),
     },
@@ -211,7 +232,7 @@ export function AcademyPage({ controller }: AcademyPageProps) {
       num: '05',
       title: '开启叠录并录制你的专属模拟磁带',
       done: recordedTakes.length > 0,
-      desc: '鼠标轻点底栏 OVERDUB，用右手四指弹一段即兴旋律自动循环；再点击右上角 REC 即可录制整场双手合奏并导出音频！',
+      desc: '点击底栏 OVERDUB（或按 O 键）把即兴旋律自动量化进 4 小节循环；点击右上角 REC MIX 即可录制整场演出并导出音频！',
       actionLabel: '前往曲库与磁带库',
       onAction: () => controller.setActivePage('vault'),
     },
@@ -223,10 +244,10 @@ export function AcademyPage({ controller }: AcademyPageProps) {
     <div className="studio-page-content">
       <div className="page-header-row">
         <div>
-          <span className="page-eyebrow">DUAL-HAND ENSEMBLE ACADEMY</span>
+          <span className="page-eyebrow">ZERO-PINCH AIR RIBBON ACADEMY</span>
           <h1 className="page-title">双手合奏手势学院</h1>
           <p className="page-subtitle">
-            彻底告别悬空瞄准！左手 1–5 指指挥乐队、右手四指即兴弹奏，3 分钟享受纯粹的隔空音乐艺术
+            彻底告别捏手指与瞄准细弦！左手 1–5 指指挥乐队，右手自然张掌上下轻移即刻流淌和谐旋律
           </p>
         </div>
 
@@ -245,8 +266,8 @@ export function AcademyPage({ controller }: AcademyPageProps) {
 
       <section className="rack-card">
         <div className="rack-card-header">
-          <h2 className="rack-title">4 NATURAL MUSICAL GESTURES（零瞄准左右手明确分工）</h2>
-          <span className="rack-meta-badge">低频开关交给鼠标 · 手势专注音乐表达</span>
+          <h2 className="rack-title">4 EFFORTLESS MUSICAL GESTURES（零捏指、零瞄准）</h2>
+          <span className="rack-meta-badge">放松手掌即可自然演奏</span>
         </div>
 
         <div className="pose-grid">
@@ -269,21 +290,21 @@ export function AcademyPage({ controller }: AcademyPageProps) {
           </article>
 
           <article className="pose-card">
-            <PoseSvg kind="fingerTap" />
+            <PoseSvg kind="airRibbon" />
             <div className="pose-card-head">
               <span className="air-hud-tag">R 右手</span>
-              <strong>拇指触四指 → 空气五指弹奏</strong>
+              <strong>张掌上下轻移 → 8 音自动量化旋律</strong>
             </div>
-            <p>拇指轻触食/中/无名/小指直接奏响 4 个黄金音符，抬高右手秒切高音区，轻松演奏 8 音旋律。</p>
+            <p>无需捏任何手指！张开右手掌从下往上轻移，直接对应 3D 右侧 8 枚和谐打击垫，自动卡拍发声。</p>
           </article>
 
           <article className="pose-card">
-            <PoseSvg kind="airStrum" />
+            <PoseSvg kind="airDensity" />
             <div className="pose-card-head">
               <span className="air-hud-tag">R 右手</span>
-              <strong>张掌左右轻挥 → 华丽流光琶音</strong>
+              <strong>左右控疏密 · 轻握即停</strong>
             </div>
-            <p>自然张开右手掌向左右轻挥，自动扫出一串丝滑的竖琴/手碟级联琶音，3D 铜弦同步共鸣发光。</p>
+            <p>手掌偏左=舒缓长音、居中=流畅旋律、偏右=华丽 1/16 流光琶音；轻握拳或放手瞬间安静休止。</p>
           </article>
         </div>
       </section>
@@ -316,8 +337,8 @@ export function AcademyPage({ controller }: AcademyPageProps) {
 
         <section className="rack-card">
           <div className="rack-card-header">
-            <h2 className="rack-title">GUIDED FINGER ETUDES（零乐理指法跟弹）</h2>
-            <span className="rack-meta-badge">动动手指就能出旋律</span>
+            <h2 className="rack-title">GUIDED PERFORMANCE ETUDES（零门槛实战谱例）</h2>
+            <span className="rack-meta-badge">抬手就能出旋律</span>
           </div>
 
           <div className="etude-list">

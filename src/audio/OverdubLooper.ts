@@ -109,7 +109,7 @@ export class OverdubLooper {
       this.notes.push({
         id: this.nextId++,
         step: ((item.step % TOTAL_STEPS) + TOTAL_STEPS) % TOTAL_STEPS,
-        stringIndex: Math.max(0, Math.min(5, item.stringIndex)),
+        stringIndex: Math.max(0, Math.min(7, item.stringIndex)),
         velocity: Math.max(0.25, Math.min(1, item.velocity)),
         batchId: this.currentBatchId,
       });
