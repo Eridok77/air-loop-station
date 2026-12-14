@@ -3,12 +3,9 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { WorkstationState } from '../store/types';
 import { ProceduralMaterialSet } from './ProceduralMaterials';
 
-function createOnAirSignTexture(litMode: 'off' | 'standby' | 'live'): THREE.CanvasTexture {
-  const W = 512;
-  const H = 176;
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
+function paintOnAirSign(canvas: HTMLCanvasElement, litMode: 'off' | 'standby' | 'live'): void {
+  const W = canvas.width;
+  const H = canvas.height;
   const ctx = canvas.getContext('2d')!;
 
   if (litMode === 'live') {
@@ -32,23 +29,43 @@ function createOnAirSignTexture(litMode: 'off' | 'standby' | 'live'): THREE.Canv
     litMode === 'live'
       ? 'rgba(255, 224, 210, 0.55)'
       : 'rgba(232, 225, 213, 0.16)';
-  ctx.lineWidth = 5;
+  ctx.lineWidth = 4;
   ctx.strokeRect(14, 14, W - 28, H - 28);
 
-  ctx.font = '600 76px "IBM Plex Mono", monospace';
-  ctx.textAlign = 'center';
+  ctx.font = '700 94px "Barlow Condensed", sans-serif';
   ctx.textBaseline = 'middle';
   ctx.fillStyle =
     litMode === 'live'
       ? '#fff2ec'
       : litMode === 'standby'
-      ? 'rgba(255, 210, 146, 0.58)'
+      ? 'rgba(255, 210, 146, 0.62)'
       : 'rgba(140, 132, 122, 0.34)';
-  ctx.fillText('ON AIR', W / 2, H / 2 + 4);
+
+  const text = 'ON AIR';
+  const chars = Array.from(text);
+  const tracking = 14;
+  const widths = chars.map((ch) => ctx.measureText(ch).width);
+  const totalWidth = widths.reduce((sum, w) => sum + w, 0) + tracking * (chars.length - 1);
+  let cursor = (W - totalWidth) / 2;
+  ctx.textAlign = 'left';
+  for (let i = 0; i < chars.length; i++) {
+    ctx.fillText(chars[i], cursor, H / 2 + 4);
+    cursor += widths[i] + tracking;
+  }
+}
+
+function createOnAirSignTexture(litMode: 'off' | 'standby' | 'live'): {
+  canvas: HTMLCanvasElement;
+  texture: THREE.CanvasTexture;
+} {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 176;
+  paintOnAirSign(canvas, litMode);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+  return { canvas, texture: tex };
 }
 
 function createOutboardFaceTexture(): THREE.CanvasTexture {
@@ -132,6 +149,9 @@ export class StudioRoom {
   private reelRightPivot: THREE.Group | null = null;
 
   private onAirMat!: THREE.MeshBasicMaterial;
+  private onAirCanvasOff: HTMLCanvasElement;
+  private onAirCanvasStandby: HTMLCanvasElement;
+  private onAirCanvasLive: HTMLCanvasElement;
   private onAirTexOff: THREE.CanvasTexture;
   private onAirTexStandby: THREE.CanvasTexture;
   private onAirTexLive: THREE.CanvasTexture;
@@ -141,9 +161,15 @@ export class StudioRoom {
   constructor(private sharedMats: ProceduralMaterialSet) {
     this.group.name = 'AnalogRecordingStudioRoom';
 
-    this.onAirTexOff = createOnAirSignTexture('off');
-    this.onAirTexStandby = createOnAirSignTexture('standby');
-    this.onAirTexLive = createOnAirSignTexture('live');
+    const offBundle = createOnAirSignTexture('off');
+    const standbyBundle = createOnAirSignTexture('standby');
+    const liveBundle = createOnAirSignTexture('live');
+    this.onAirCanvasOff = offBundle.canvas;
+    this.onAirCanvasStandby = standbyBundle.canvas;
+    this.onAirCanvasLive = liveBundle.canvas;
+    this.onAirTexOff = offBundle.texture;
+    this.onAirTexStandby = standbyBundle.texture;
+    this.onAirTexLive = liveBundle.texture;
     this.texs.push(this.onAirTexOff, this.onAirTexStandby, this.onAirTexLive);
 
     this.buildProducerDesk();
@@ -597,6 +623,15 @@ export class StudioRoom {
       this.onAirMat.needsUpdate = true;
       this.onAirPointLight.intensity = nextMode === 'live' ? 3.2 : nextMode === 'standby' ? 0.5 : 0;
     }
+  }
+
+  refreshTypography(): void {
+    paintOnAirSign(this.onAirCanvasOff, 'off');
+    paintOnAirSign(this.onAirCanvasStandby, 'standby');
+    paintOnAirSign(this.onAirCanvasLive, 'live');
+    this.onAirTexOff.needsUpdate = true;
+    this.onAirTexStandby.needsUpdate = true;
+    this.onAirTexLive.needsUpdate = true;
   }
 
   dispose(): void {

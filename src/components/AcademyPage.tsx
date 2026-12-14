@@ -78,7 +78,7 @@ function PoseSvg({ kind }: { kind: 'layers' | 'fist' | 'fingerTap' | 'airStrum' 
               strokeWidth="1.4"
             />
           ))}
-          <text x="60" y="18" textAnchor="middle" fill="#ffd28a" fontSize="9" fontFamily="monospace">
+          <text x="60" y="18" textAnchor="middle" fill="#ffd28a" fontSize="10" fontWeight="600" letterSpacing="1.2" fontFamily="'Barlow Condensed', sans-serif">
             1F → 5F ENSEMBLE
           </text>
         </>
@@ -137,7 +137,7 @@ function PoseSvg({ kind }: { kind: 'layers' | 'fist' | 'fingerTap' | 'airStrum' 
               strokeWidth="1.4"
             />
           ))}
-          <text x="60" y="72" textAnchor="middle" fill="rgba(232,225,213,0.7)" fontSize="8.5" fontFamily="monospace">
+          <text x="60" y="72" textAnchor="middle" fill="rgba(232,225,213,0.74)" fontSize="9.5" fontWeight="600" letterSpacing="1" fontFamily="'Barlow Condensed', sans-serif">
             OPEN PALM WAVE → ARP
           </text>
         </>

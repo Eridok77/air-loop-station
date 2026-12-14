@@ -149,6 +149,49 @@ export class AudioEngine {
     );
   }
 
+  /**
+   * Generates a musically tasteful groove mutation for the active 16-step drum pattern:
+   * anchors kick on beat 1 and snare on 5/13 while introducing fresh syncopated ghost notes and hats.
+   */
+  mutateDrumGrid(genre: GenreId, pattern: PatternIndex): void {
+    const next: (DrumStep | null)[] = Array.from({ length: 16 }, () => null);
+    const put = (step: number, row: DrumRowId, vel: number) => {
+      const existing = next[step] ?? {};
+      existing[row] = vel;
+      next[step] = existing;
+    };
+
+    const isFourOnFloor = genre === 'deephouse' || genre === 'synthwave';
+    for (let s = 0; s < 16; s++) {
+      // Kick anchor + tasteful syncopation
+      if (s === 0 || (isFourOnFloor && s % 4 === 0)) {
+        put(s, 'kick', 0.94);
+      } else if ((s === 6 || s === 8 || s === 10 || s === 14) && Math.random() < 0.42) {
+        put(s, 'kick', s === 8 ? 0.9 : 0.72);
+      }
+
+      // Snare backbeat + rare ghost hit
+      if (s === 4 || s === 12) {
+        put(s, 'snare', 0.88);
+      } else if ((s === 7 || s === 9 || s === 15) && Math.random() < 0.22) {
+        put(s, 'snare', 0.46);
+      }
+
+      // Closed / open hats groove
+      if (s % 2 === 0 && Math.random() < 0.78) {
+        put(s, 'hat', s % 4 === 0 ? 0.5 : 0.36);
+      } else if (s % 2 === 1 && Math.random() < 0.36) {
+        put(s, 'hat', 0.28);
+      }
+
+      if ((s === 2 || s === 10 || s === 14) && Math.random() < 0.38) {
+        put(s, 'openHat', 0.46);
+      }
+    }
+
+    this.customDrumGrids.set(this.gridKey(genre, pattern), next);
+  }
+
   async ensureStarted(): Promise<void> {
     await Tone.start();
     if (!this.initialized) {

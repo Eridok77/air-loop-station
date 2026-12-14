@@ -14,6 +14,7 @@ export interface ProceduralMaterialSet {
   bezelMetal: THREE.MeshPhysicalMaterial;
   glassLens: THREE.MeshPhysicalMaterial;
   cableRubber: THREE.MeshStandardMaterial;
+  refreshTypography: () => void;
   dispose: () => void;
 }
 
@@ -268,65 +269,112 @@ function createSlateDeskTextures(): {
   return { map, roughnessMap };
 }
 
-function createBrassNameplateTexture(): THREE.CanvasTexture {
-  const width = 512;
-  const height = 148;
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+function drawTrackedCenteredText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  cx: number,
+  cy: number,
+  trackingPx: number
+): void {
+  const chars = Array.from(text);
+  if (chars.length <= 1 || trackingPx === 0) {
+    ctx.textAlign = 'center';
+    ctx.fillText(text, cx, cy);
+    return;
+  }
+  const widths = chars.map((ch) => ctx.measureText(ch).width);
+  const totalWidth =
+    widths.reduce((sum, w) => sum + w, 0) + trackingPx * (chars.length - 1);
+  let cursor = cx - totalWidth / 2;
+  ctx.textAlign = 'left';
+  for (let i = 0; i < chars.length; i++) {
+    ctx.fillText(chars[i], cursor, cy);
+    cursor += widths[i] + trackingPx;
+  }
+}
+
+function paintBrassNameplate(canvas: HTMLCanvasElement): void {
+  const width = canvas.width;
+  const height = canvas.height;
   const ctx = canvas.getContext('2d')!;
 
   const grad = ctx.createLinearGradient(0, 0, width, height);
-  grad.addColorStop(0, '#c8a363');
-  grad.addColorStop(0.45, '#e8cb92');
-  grad.addColorStop(1, '#ae8548');
+  grad.addColorStop(0, '#c69e5e');
+  grad.addColorStop(0.42, '#ebd09a');
+  grad.addColorStop(0.68, '#d4b072');
+  grad.addColorStop(1, '#a98043');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, width, height);
 
   for (let y = 0; y < height; y += 2) {
-    ctx.fillStyle = y % 4 === 0 ? 'rgba(255,248,228,0.1)' : 'rgba(55,36,12,0.06)';
+    ctx.fillStyle = y % 4 === 0 ? 'rgba(255,248,228,0.11)' : 'rgba(55,36,12,0.065)';
     ctx.fillRect(0, y, width, 1);
   }
 
-  ctx.strokeStyle = 'rgba(42, 26, 10, 0.4)';
-  ctx.lineWidth = 4;
+  // Double etched heritage brass border
+  ctx.strokeStyle = 'rgba(38, 22, 8, 0.45)';
+  ctx.lineWidth = 3.5;
   ctx.strokeRect(10, 10, width - 20, height - 20);
+  ctx.strokeStyle = 'rgba(255, 244, 212, 0.25)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(16, 16, width - 32, height - 32);
 
-  ctx.fillStyle = '#21160b';
-  ctx.font = '600 54px "IBM Plex Mono", monospace';
-  ctx.textAlign = 'center';
+  // Subtle engraved highlight underneath then dark etched heritage serif mark
+  ctx.font = '700 62px "Cormorant Garamond", Georgia, serif';
   ctx.textBaseline = 'middle';
-  ctx.fillText('AIR LOOP', width / 2, height / 2 + 2);
+  ctx.fillStyle = 'rgba(255, 244, 214, 0.42)';
+  drawTrackedCenteredText(ctx, 'AIR LOOP', width / 2, height / 2 + 1, 7);
+  ctx.fillStyle = '#1e1409';
+  drawTrackedCenteredText(ctx, 'AIR LOOP', width / 2, height / 2 - 1, 7);
+
+  // Micro model designation below main mark
+  ctx.font = '600 15px "Barlow Condensed", sans-serif';
+  ctx.fillStyle = 'rgba(34, 21, 9, 0.72)';
+  drawTrackedCenteredText(ctx, 'ANALOG SPATIAL CONSOLE · MK II', width / 2, height - 26, 3.5);
 
   const drawScrew = (cx: number) => {
     ctx.beginPath();
     ctx.arc(cx, height / 2, 11, 0, Math.PI * 2);
-    ctx.fillStyle = '#7e5d2a';
+    ctx.fillStyle = '#6f5023';
     ctx.fill();
     ctx.beginPath();
-    ctx.arc(cx - 2, height / 2 - 2, 5, 0, Math.PI * 2);
-    ctx.fillStyle = '#f6dfb0';
+    ctx.arc(cx - 1.5, height / 2 - 1.5, 6.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#eed5a2';
     ctx.fill();
+    // Slotted brass screw groove
+    ctx.beginPath();
+    ctx.moveTo(cx - 7, height / 2 - 4);
+    ctx.lineTo(cx + 7, height / 2 + 4);
+    ctx.strokeStyle = '#3d280e';
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
   };
   drawScrew(38);
   drawScrew(width - 38);
+}
+
+function createBrassNameplateTexture(): {
+  canvas: HTMLCanvasElement;
+  texture: THREE.CanvasTexture;
+} {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 148;
+  paintBrassNameplate(canvas);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
-  return tex;
+  return { canvas, texture: tex };
 }
 
 /**
  * High-resolution silkscreen markings flush on the left brushed black aluminum faceplate.
  * Faceplate coordinate system: width = 6.55 units, depth = 5.25 units.
  */
-function createFaceplateSilkscreenTexture(): THREE.CanvasTexture {
-  const W = 2048;
-  const H = 1640;
-  const canvas = document.createElement('canvas');
-  canvas.width = W;
-  canvas.height = H;
+function paintFaceplateSilkscreen(canvas: HTMLCanvasElement): void {
+  const W = canvas.width;
+  const H = canvas.height;
   const ctx = canvas.getContext('2d')!;
 
   ctx.clearRect(0, 0, W, H);
@@ -334,22 +382,22 @@ function createFaceplateSilkscreenTexture(): THREE.CanvasTexture {
   const px = (localX: number) => ((localX + 3.275) / 6.55) * W;
   const py = (localZ: number) => ((localZ + 2.625) / 5.25) * H;
 
-  const inkPrimary = 'rgba(238, 231, 219, 0.92)';
-  const inkSubtle = 'rgba(222, 214, 200, 0.64)';
-  const inkBrass = 'rgba(228, 194, 134, 0.85)';
+  const inkPrimary = 'rgba(241, 234, 222, 0.93)';
+  const inkSubtle = 'rgba(222, 214, 200, 0.66)';
+  const inkBrass = 'rgba(228, 194, 134, 0.9)';
 
   const drawLabel = (
     text: string,
     localX: number,
     localZ: number,
-    size = 28,
-    color = inkPrimary
+    size = 34,
+    color = inkPrimary,
+    tracking = 4.5
   ) => {
     ctx.fillStyle = color;
-    ctx.font = `500 ${size}px "IBM Plex Mono", monospace`;
-    ctx.textAlign = 'center';
+    ctx.font = `600 ${size}px "Barlow Condensed", "Noto Sans SC", sans-serif`;
     ctx.textBaseline = 'middle';
-    ctx.fillText(text, px(localX), py(localZ));
+    drawTrackedCenteredText(ctx, text, px(localX), py(localZ), tracking);
   };
 
   const drawDialTicks = (
@@ -386,52 +434,52 @@ function createFaceplateSilkscreenTexture(): THREE.CanvasTexture {
     }
   };
 
-  // Perimeter etched silkscreen frame
+  // Perimeter etched silkscreen frame with subtle corner registration hairlines
   ctx.strokeStyle = 'rgba(232, 225, 213, 0.16)';
   ctx.lineWidth = 2.5;
   ctx.strokeRect(46, 46, W - 92, H - 92);
 
-  // Top Toggle & VU Labels (positioned well clear of toggles)
-  drawLabel('POWER', -2.62, -2.41, 25);
-  drawLabel('PLAY', -2.62, -1.14, 22, inkSubtle);
+  // Top Toggle & VU Labels
+  drawLabel('POWER', -2.62, -2.41, 31, inkPrimary, 4.5);
+  drawLabel('PLAY', -2.62, -1.14, 26, inkSubtle, 4);
 
-  drawLabel('INPUT LEVEL', -1.25, -0.76, 26);
+  drawLabel('INPUT LEVEL', -1.25, -0.76, 31, inkBrass, 4.5);
 
-  drawLabel('DROP', 0.0, -2.41, 25);
-  drawLabel('BYPASS', 0.0, -1.14, 22, inkSubtle);
+  drawLabel('DROP', 0.0, -2.41, 31, inkPrimary, 4.5);
+  drawLabel('BYPASS', 0.0, -1.14, 26, inkSubtle, 4);
 
-  drawLabel('OUTPUT LEVEL', 1.25, -0.76, 26);
+  drawLabel('OUTPUT LEVEL', 1.25, -0.76, 31, inkBrass, 4.5);
 
-  drawLabel('OVERDUB', 2.62, -2.41, 25);
-  drawLabel('LOOP', 2.62, -1.14, 22, inkSubtle);
+  drawLabel('OVERDUB', 2.62, -2.41, 31, inkPrimary, 4.5);
+  drawLabel('LOOP', 2.62, -1.14, 26, inkSubtle, 4);
 
   // Center Hero FILTER Knob Dial & Labels
   drawDialTicks(0.0, 0.25, 238, 17, true);
-  drawLabel('FILTER', 0.0, 1.19, 34, inkPrimary);
-  drawLabel('FREQUENCY', -0.94, 1.0, 21, inkSubtle);
-  drawLabel('CUTOFF', 0.94, 1.0, 21, inkSubtle);
+  drawLabel('FILTER', 0.0, 1.19, 44, inkPrimary, 7);
+  drawLabel('FREQUENCY', -0.94, 1.0, 25, inkSubtle, 3.5);
+  drawLabel('CUTOFF', 0.94, 1.0, 25, inkSubtle, 3.5);
 
   // Secondary Knobs
   drawDialTicks(-2.52, 0.25, 136, 9);
-  drawLabel('RES', -2.52, 0.89, 25);
+  drawLabel('RES', -2.52, 0.89, 31, inkPrimary, 4.5);
 
   drawDialTicks(-1.46, 0.25, 136, 9);
-  drawLabel('REVERB', -1.46, 0.89, 25);
+  drawLabel('REVERB', -1.46, 0.89, 31, inkPrimary, 4.5);
 
   drawDialTicks(1.46, 0.25, 136, 9);
-  drawLabel('DRIVE', 1.46, 0.89, 25);
+  drawLabel('DRIVE', 1.46, 0.89, 31, inkPrimary, 4.5);
 
   drawDialTicks(2.52, 0.25, 136, 9);
-  drawLabel('MASTER', 2.52, 0.89, 25);
+  drawLabel('MASTER', 2.52, 0.89, 31, inkPrimary, 4.5);
 
   drawDialTicks(-2.42, 1.76, 136, 9);
-  drawLabel('TEMPO', -2.42, 2.38, 25);
+  drawLabel('TEMPO', -2.42, 2.38, 31, inkPrimary, 4.5);
 
   // Loop Tracks 1-4 Numbers & Bracket
   const padXs = [-1.18, -0.46, 0.26, 0.98];
-  const padLabels = ['1 · DRM', '2 · BAS', '3 · CHD', '4 · LED'];
+  const padLabels = ['01 · DRM', '02 · BAS', '03 · CHD', '04 · LED'];
   padXs.forEach((x, idx) => {
-    drawLabel(padLabels[idx], x, 1.41, 23, inkPrimary);
+    drawLabel(padLabels[idx], x, 1.41, 28, inkPrimary, 3);
   });
 
   ctx.strokeStyle = 'rgba(232, 225, 213, 0.28)';
@@ -443,12 +491,22 @@ function createFaceplateSilkscreenTexture(): THREE.CanvasTexture {
   ctx.lineTo(px(1.24), py(2.3));
   ctx.stroke();
 
-  drawLabel('LOOP TRACKS', -0.1, 2.31, 26, inkSubtle);
+  drawLabel('LOOP TRACKS', -0.1, 2.31, 31, inkSubtle, 5.5);
+}
+
+function createFaceplateSilkscreenTexture(): {
+  canvas: HTMLCanvasElement;
+  texture: THREE.CanvasTexture;
+} {
+  const canvas = document.createElement('canvas');
+  canvas.width = 2048;
+  canvas.height = 1640;
+  paintFaceplateSilkscreen(canvas);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
-  return tex;
+  return { canvas, texture: tex };
 }
 
 /**
@@ -510,8 +568,10 @@ export function createProceduralMaterials(): ProceduralMaterialSet {
   const walnutTex = createWalnutTextures();
   const brushedMaps = createBrushedAluminumMaps();
   const deskMaps = createSlateDeskTextures();
-  const silkscreenTex = createFaceplateSilkscreenTexture();
-  const nameplateTex = createBrassNameplateTexture();
+  const silkscreenBundle = createFaceplateSilkscreenTexture();
+  const nameplateBundle = createBrassNameplateTexture();
+  const silkscreenTex = silkscreenBundle.texture;
+  const nameplateTex = nameplateBundle.texture;
 
   const walnut = new THREE.MeshPhysicalMaterial({
     map: walnutTex.map,
@@ -654,6 +714,12 @@ export function createProceduralMaterials(): ProceduralMaterialSet {
     bezelMetal,
     glassLens,
     cableRubber,
+    refreshTypography() {
+      paintFaceplateSilkscreen(silkscreenBundle.canvas);
+      silkscreenTex.needsUpdate = true;
+      paintBrassNameplate(nameplateBundle.canvas);
+      nameplateTex.needsUpdate = true;
+    },
     dispose() {
       walnutTex.map.dispose();
       walnutTex.roughnessMap.dispose();

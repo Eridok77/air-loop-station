@@ -34,6 +34,9 @@ export class InputController {
   private prevRightTaps: [boolean, boolean, boolean, boolean] = [false, false, false, false];
   private lastLeftEnsembleLayers: number | null = null;
   private strumTimers: number[] = [];
+  private tapTimes: number[] = [];
+  private preSoloSnapshot: Record<TrackId, boolean> | null = null;
+  private momentaryDropActive = false;
 
   constructor() {
     this.audio = new AudioEngine(() => workstationStore.getState(), {
@@ -168,6 +171,92 @@ export class InputController {
     this.audio.clearDrumGrid(s.genre, s.tracks.drums.pattern);
     workstationStore.bumpDrumGridVersion();
     workstationStore.showToast('DRUM PATTERN CLEARED');
+  }
+
+  mutateCurrentDrumGrid(): void {
+    const s = workstationStore.getState();
+    this.audio.mutateDrumGrid(s.genre, s.tracks.drums.pattern);
+    workstationStore.bumpDrumGridVersion();
+    workstationStore.showToast('GROOVE MUTATED · 点击 RESTORE 可还原');
+  }
+
+  async soloTrack(trackId: TrackId): Promise<void> {
+    await this.ensureAudioUnlocked(true);
+    const s = workstationStore.getState();
+    const allIds: TrackId[] = ['drums', 'bass', 'chords', 'arp', 'perc', 'lead'];
+    const isAlreadySolo =
+      s.tracks[trackId].active &&
+      allIds.every((id) => id === trackId || !s.tracks[id].active);
+
+    if (isAlreadySolo) {
+      allIds.forEach((id) => {
+        const restore = this.preSoloSnapshot ? this.preSoloSnapshot[id] : true;
+        workstationStore.setTrackState(id, restore, s.tracks[id].pattern);
+      });
+      this.preSoloSnapshot = null;
+      workstationStore.showToast('SOLO RELEASED · ALL TRACKS RESTORED');
+      return;
+    }
+
+    this.preSoloSnapshot = {
+      drums: s.tracks.drums.active,
+      bass: s.tracks.bass.active,
+      chords: s.tracks.chords.active,
+      arp: s.tracks.arp.active,
+      perc: s.tracks.perc.active,
+      lead: s.tracks.lead.active,
+    };
+    allIds.forEach((id) => {
+      workstationStore.setTrackState(id, id === trackId, s.tracks[id].pattern);
+    });
+    workstationStore.showToast(`SOLO · ${s.tracks[trackId].label}（再次 Alt+点击 解除）`);
+  }
+
+  tapTempo(): void {
+    const now = performance.now();
+    // Reset tap window if gap > 2.2s
+    if (this.tapTimes.length > 0 && now - this.tapTimes[this.tapTimes.length - 1] > 2200) {
+      this.tapTimes = [];
+    }
+    this.tapTimes.push(now);
+    if (this.tapTimes.length > 5) {
+      this.tapTimes.shift();
+    }
+    if (this.tapTimes.length < 2) {
+      workstationStore.showToast('TAP TEMPO · 继续按节拍点击…', 1100);
+      return;
+    }
+    let totalGap = 0;
+    for (let i = 1; i < this.tapTimes.length; i++) {
+      totalGap += this.tapTimes[i] - this.tapTimes[i - 1];
+    }
+    const avgMs = totalGap / (this.tapTimes.length - 1);
+    const computedBpm = Math.max(70, Math.min(150, Math.round(60000 / avgMs)));
+    this.setBpm(computedBpm);
+    workstationStore.showToast(`TAP TEMPO · ${computedBpm} BPM`, 1200);
+  }
+
+  async setMomentaryBeatDrop(active: boolean): Promise<void> {
+    if (active === this.momentaryDropActive) return;
+    await this.ensureAudioUnlocked(false);
+    this.momentaryDropActive = active;
+    workstationStore.setFx({ beatDrop: active });
+    this.audio.applyFx({ beatDrop: active });
+    if (active) {
+      workstationStore.showToast('BEAT DROP HOLD · 松开 B 键瞬间爆发', 1200);
+    }
+  }
+
+  async playKeyboardNote(noteIndex: number): Promise<void> {
+    if (!workstationStore.getState().poweredOn) {
+      await this.ensureAudioUnlocked(true);
+    }
+    const clamped = Math.max(0, Math.min(7, noteIndex));
+    const registerHigh = clamped >= 4;
+    const fingerIndex = clamped % 4;
+    const res = this.audio.pluckFingerNote(fingerIndex, registerHigh, 0.9, true);
+    realtimeTelemetry.activeStringIndex = res.stringIndex;
+    this.visualPluckHandler?.(res.stringIndex, 0.92);
   }
 
   async toggleLeadRollNote(step64: number, stringIndex: number): Promise<void> {

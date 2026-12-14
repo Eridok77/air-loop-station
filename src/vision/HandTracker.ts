@@ -248,7 +248,7 @@ export class HandTracker {
 
       ctx.setLineDash([]);
       ctx.fillStyle = 'rgba(232, 225, 213, 0.56)';
-      ctx.font = '500 10px "IBM Plex Mono", monospace';
+      ctx.font = '600 11px "Barlow Condensed", "Noto Sans SC", sans-serif';
       ctx.fillText('L · 1-5 指指挥乐队 / 握拳 DROP', w * m + 6, h * m + 14);
       ctx.fillText('R · 拇指触四指弹音 / 横挥琶音', splitX + 8, h * m + 14);
     }
@@ -317,7 +317,7 @@ export class HandTracker {
       ctx.fill();
 
       ctx.fillStyle = isDrop ? '#ff8b80' : '#ffd28a';
-      ctx.font = `600 ${detailed ? 12 : 10}px "IBM Plex Mono", monospace`;
+      ctx.font = `600 ${detailed ? 13 : 11}px "Barlow Condensed", sans-serif`;
       const badgeText =
         tag === 'L'
           ? isDrop

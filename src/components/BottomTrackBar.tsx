@@ -1,9 +1,12 @@
+import { useMemo } from 'react';
 import { Disc3, Pause, Play, RotateCcw, Trash2 } from 'lucide-react';
 import { GENRE_LIST } from '../audio/presets';
 import { LEAD_INSTRUMENT_LIST } from '../audio/instruments';
+import { SCALE_LIST } from '../audio/scales';
 import { InputController } from '../input/InputController';
-import { GenreId, LeadInstrumentId, TrackId } from '../store/types';
+import { GenreId, LeadInstrumentId, ScaleId, TrackId } from '../store/types';
 import { useWorkstationStore } from '../store/useWorkstationStore';
+import { StudioSelect, StudioSelectOption } from './StudioSelect';
 
 interface BottomTrackBarProps {
   controller: InputController;
@@ -13,17 +16,49 @@ const TRACK_ORDER: TrackId[] = ['drums', 'bass', 'chords', 'arp', 'perc', 'lead'
 const PATTERN_NAMES = ['A', 'B', 'C'];
 
 /**
- * Seamless unified 6-track + 8-instrument bottom console dock with zero nested box borders.
+ * Tactile 6-channel hardware console dock with machined StudioSelect controls,
+ * backlit LED track switches, Alt/Right-click Solo, and Overdub phrase controls.
  */
 export function BottomTrackBar({ controller }: BottomTrackBarProps) {
   const tracks = useWorkstationStore((s) => s.tracks);
   const genre = useWorkstationStore((s) => s.genre);
+  const scale = useWorkstationStore((s) => s.scale);
   const leadInstrument = useWorkstationStore((s) => s.patch.leadInstrument);
   const overdubNoteCount = useWorkstationStore((s) => s.overdubNoteCount);
   const canUndoOverdub = useWorkstationStore((s) => s.canUndoOverdub);
   const isOverdubbing = useWorkstationStore((s) => s.isOverdubbing);
   const beatDrop = useWorkstationStore((s) => s.fx.beatDrop);
   const ext = useWorkstationStore((s) => s.externalTrack);
+
+  const genreOptions = useMemo<StudioSelectOption<GenreId>[]>(
+    () =>
+      GENRE_LIST.map((g) => ({
+        value: g.id,
+        label: g.label,
+        sublabel: `${g.defaultBpm} BPM · SWING ${Math.round(g.swing * 100)}%`,
+      })),
+    []
+  );
+
+  const instrumentOptions = useMemo<StudioSelectOption<LeadInstrumentId>[]>(
+    () =>
+      LEAD_INSTRUMENT_LIST.map((inst) => ({
+        value: inst.id,
+        label: inst.name,
+        sublabel: `${inst.enName} · ${inst.tag}`,
+      })),
+    []
+  );
+
+  const scaleOptions = useMemo<StudioSelectOption<ScaleId>[]>(
+    () =>
+      SCALE_LIST.map((sc) => ({
+        value: sc.id,
+        label: sc.label,
+        sublabel: sc.stringNotes.join(' · '),
+      })),
+    []
+  );
 
   return (
     <div className="bottom-status-strip" role="region" aria-label="6 轨 Loop 与乐器音色快捷控台">
@@ -43,36 +78,42 @@ export function BottomTrackBar({ controller }: BottomTrackBarProps) {
         </>
       )}
 
-      <select
-        className="hud-select"
-        aria-label="快捷切换 6 套曲风"
+      <StudioSelect
         value={genre}
-        onChange={(e) => void controller.setGenre(e.target.value as GenreId)}
-      >
-        {GENRE_LIST.map((g) => (
-          <option key={g.id} value={g.id}>
-            {g.label}
-          </option>
-        ))}
-      </select>
+        options={genreOptions}
+        onChange={(v) => void controller.setGenre(v)}
+        ariaLabel="快捷切换 6 套曲风"
+        prefix="STYLE"
+        align="up"
+        compact
+        title="切换曲风伴奏预设"
+      />
 
-      <select
-        className="hud-select"
-        aria-label="切换 6 根铜弦演奏乐器音色"
+      <StudioSelect
         value={leadInstrument}
-        onChange={(e) => void controller.selectLeadInstrument(e.target.value as LeadInstrumentId)}
-        title="切换演奏乐器音色（6 种隔空绝配艺术乐器）"
-      >
-        {LEAD_INSTRUMENT_LIST.map((inst) => (
-          <option key={inst.id} value={inst.id}>
-            ♪ {inst.name}
-          </option>
-        ))}
-      </select>
+        options={instrumentOptions}
+        onChange={(v) => void controller.selectLeadInstrument(v)}
+        ariaLabel="切换 6 种隔空绝配艺术乐器"
+        prefix="INST"
+        align="up"
+        compact
+        title="切换主旋律演奏乐器"
+      />
+
+      <StudioSelect
+        value={scale}
+        options={scaleOptions}
+        onChange={(v) => controller.setScale(v)}
+        ariaLabel="快捷切换和谐音阶"
+        prefix="KEY"
+        align="up"
+        compact
+        title="切换调式音阶（怎么弹都和谐）"
+      />
 
       <span className="strip-divider" aria-hidden="true" />
 
-      {TRACK_ORDER.map((id) => {
+      {TRACK_ORDER.map((id, idx) => {
         const tr = tracks[id];
         const isLead = id === 'lead';
         return (
@@ -81,10 +122,20 @@ export function BottomTrackBar({ controller }: BottomTrackBarProps) {
               type="button"
               className="track-chip"
               aria-pressed={tr.active}
-              aria-label={`开关 ${tr.label} 音轨`}
-              onClick={() => void controller.toggleTrack(id)}
+              aria-label={`开关 ${tr.label} 音轨（Alt+点击或右键独奏）`}
+              title={`点击开关 ${tr.label} (快捷键 ${idx + 1}) · Alt+点击或右键独奏 Solo`}
+              onClick={(e) => {
+                if (e.altKey) {
+                  void controller.soloTrack(id);
+                } else {
+                  void controller.toggleTrack(id);
+                }
+              }}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                void controller.soloTrack(id);
+              }}
             >
-              <span className="track-chip-dot" aria-hidden="true" />
               <span>{tr.label}</span>
               {isLead && overdubNoteCount > 0 && (
                 <span className="track-note-count" title="已叠录音符数量">
@@ -98,7 +149,7 @@ export function BottomTrackBar({ controller }: BottomTrackBarProps) {
                 type="button"
                 className="track-pat-btn"
                 aria-label={`切换 ${tr.label} 律动变体`}
-                title="切换 Pattern A / B / C"
+                title={`切换 Pattern A / B / C (快捷键 Shift+${idx + 1})`}
                 onClick={() => void controller.cycleTrackPattern(id)}
               >
                 {PATTERN_NAMES[tr.pattern]}
@@ -114,6 +165,7 @@ export function BottomTrackBar({ controller }: BottomTrackBarProps) {
         type="button"
         className={`hud-btn ${isOverdubbing ? 'recording' : ''}`}
         aria-pressed={isOverdubbing}
+        title="开启/关闭 4 小节自动量化叠录 (快捷键 O)"
         onClick={() => void controller.toggleOverdub()}
       >
         <span className={`rec-dot ${isOverdubbing ? 'pulse' : ''}`} aria-hidden="true" />
@@ -126,8 +178,8 @@ export function BottomTrackBar({ controller }: BottomTrackBarProps) {
             type="button"
             className="hud-btn ghost icon-only"
             disabled={!canUndoOverdub}
-            aria-label="撤销上一段叠录"
-            title="撤销上一段叠录"
+            aria-label="撤销上一段叠录 (Z)"
+            title="撤销上一段叠录 (快捷键 Z)"
             onClick={() => controller.undoOverdub()}
           >
             <RotateCcw size={13} aria-hidden="true" />
@@ -149,6 +201,7 @@ export function BottomTrackBar({ controller }: BottomTrackBarProps) {
           type="button"
           className="hud-btn active"
           onClick={() => void controller.toggleBypassDrop()}
+          title="点击或松开 B 键恢复全乐队"
         >
           DROP
         </button>

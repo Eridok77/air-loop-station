@@ -743,6 +743,11 @@ export class HardwareModel {
     this.acousticStrings.update(dt, telemetry);
   }
 
+  refreshTypography(): void {
+    this.inputVu.refreshTypography();
+    this.outputVu.refreshTypography();
+  }
+
   dispose(): void {
     this.inputVu.dispose();
     this.outputVu.dispose();

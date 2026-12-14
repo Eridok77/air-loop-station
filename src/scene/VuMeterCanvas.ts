@@ -117,7 +117,7 @@ export class VuMeterCanvas {
       { t: 1.0, label: '+3', red: true },
     ];
 
-    ctx.font = '600 20px "IBM Plex Mono", monospace';
+    ctx.font = '600 24px "Barlow Condensed", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
@@ -141,9 +141,9 @@ export class VuMeterCanvas {
       ctx.fillText(m.label, lx, ly);
     });
 
-    // Classic VU center stamp
+    // Classic vintage audiophile serif VU center stamp
     ctx.fillStyle = '#26180c';
-    ctx.font = '600 36px "IBM Plex Mono", monospace';
+    ctx.font = 'italic 700 44px "Cormorant Garamond", Georgia, serif';
     ctx.fillText(this.subtitle, W * 0.5, H * 0.67);
 
     // Needle soft cast shadow + crisp tapered needle
@@ -197,6 +197,11 @@ export class VuMeterCanvas {
     ctx.strokeStyle = 'rgba(255, 232, 190, 0.14)';
     ctx.lineWidth = 2.5;
     ctx.stroke();
+  }
+
+  refreshTypography(): void {
+    this.draw(this.displayedNorm, this.lastPowered);
+    this.texture.needsUpdate = true;
   }
 
   dispose(): void {

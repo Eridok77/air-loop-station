@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { InputController } from './input/InputController';
+import { bindStudioKeyboard } from './input/KeyboardController';
 import { StageEngine } from './scene/StageEngine';
 import { CameraViewMode } from './store/types';
 import {
@@ -75,7 +76,11 @@ export function App() {
   }, [controller]);
 
   useEffect(() => {
+    const unbindKeyboard = bindStudioKeyboard(controller, () =>
+      setGuideOpen((prev) => !prev)
+    );
     return () => {
+      unbindKeyboard();
       controller.dispose();
     };
   }, [controller]);

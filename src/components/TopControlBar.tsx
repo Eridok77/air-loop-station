@@ -19,12 +19,17 @@ interface TopControlBarProps {
   onToggleGuide: () => void;
 }
 
-const PAGE_TABS: { id: AppPageId; label: string; icon: typeof Layers }[] = [
-  { id: 'stage', label: 'STAGE', icon: Layers },
-  { id: 'sequencer', label: 'SEQ', icon: Sliders },
-  { id: 'gesture', label: 'LAB', icon: Hand },
-  { id: 'academy', label: '教学', icon: BookOpen },
-  { id: 'vault', label: '曲库', icon: Archive },
+const PAGE_TABS: {
+  id: AppPageId;
+  en: string;
+  cn: string;
+  icon: typeof Layers;
+}[] = [
+  { id: 'stage', en: 'STAGE', cn: '舞台', icon: Layers },
+  { id: 'sequencer', en: 'PATCH', cn: '编曲', icon: Sliders },
+  { id: 'gesture', en: 'VISION', cn: '手势', icon: Hand },
+  { id: 'academy', en: 'GUIDE', cn: '学院', icon: BookOpen },
+  { id: 'vault', en: 'VAULT', cn: '曲库', icon: Archive },
 ];
 
 function formatSeconds(sec: number): string {
@@ -53,7 +58,10 @@ export function TopControlBar({
       <div className="top-bar-left">
         <div className="brand-mark">
           <span className={`brand-led ${poweredOn && isPlaying ? 'active' : ''}`} aria-hidden="true" />
-          <span>AIR LOOP</span>
+          <div className="brand-wordmark">
+            <span className="brand-name">AIR LOOP</span>
+            <span className="brand-sub">ANALOG CONSOLE · MK II</span>
+          </div>
         </div>
 
         <nav className="page-nav-rail" aria-label="工作室功能页面切换">
@@ -77,7 +85,10 @@ export function TopControlBar({
                 onClick={() => controller.setActivePage(tab.id)}
               >
                 <Icon size={13} aria-hidden="true" />
-                <span>{tab.label}</span>
+                <span className="page-nav-label-stack">
+                  <span className="page-nav-en">{tab.en}</span>
+                  <span className="page-nav-cn">{tab.cn}</span>
+                </span>
               </button>
             );
           })}
@@ -90,9 +101,9 @@ export function TopControlBar({
             type="button"
             className={`transport-play-btn ${isPlaying ? 'active' : ''}`}
             aria-pressed={isPlaying}
-            aria-label={isPlaying ? '暂停播放' : '开始播放'}
+            aria-label={isPlaying ? '暂停播放 (Space)' : '开始播放 (Space)'}
             onClick={() => void controller.togglePowerPlayback()}
-            title={isPlaying ? '暂停 Transport' : '启动 Transport 播放'}
+            title={isPlaying ? '暂停 Transport (快捷键 Space)' : '启动 Transport 播放 (快捷键 Space)'}
           >
             {isPlaying ? <Pause size={12} aria-hidden="true" /> : <Play size={12} aria-hidden="true" />}
           </button>
@@ -120,6 +131,16 @@ export function TopControlBar({
             </button>
           </div>
 
+          <button
+            type="button"
+            className="tap-tempo-btn"
+            onClick={() => controller.tapTempo()}
+            title="按节拍连续点击测速 (快捷键 T)"
+            aria-label="Tap Tempo 测速"
+          >
+            TAP
+          </button>
+
           <div className="beat-strip" aria-label={`4 小节循环拍点 ${currentBeat + 1} / 16`}>
             {Array.from({ length: 16 }).map((_, i) => (
               <span
@@ -144,16 +165,19 @@ export function TopControlBar({
           {isRecordingMix ? (
             <span className="rec-dot pulse" aria-hidden="true" />
           ) : (
-            <Circle size={10} fill="currentColor" aria-hidden="true" />
+            <Circle size={9} fill="currentColor" aria-hidden="true" />
           )}
-          <span>{isRecordingMix ? formatSeconds(recordingSeconds) : 'REC'}</span>
+          <span className={isRecordingMix ? 'hud-btn-mono' : ''}>
+            {isRecordingMix ? formatSeconds(recordingSeconds) : 'REC MIX'}
+          </span>
         </button>
 
         <button
           type="button"
           className={`hud-btn ghost icon-only ${guideOpen ? 'active' : ''}`}
           aria-pressed={guideOpen}
-          aria-label="手势与操作指南"
+          aria-label="手势与快捷键指南 (?)"
+          title="手势与键盘快捷键指南 (快捷键 ?)"
           onClick={onToggleGuide}
         >
           <HelpCircle size={15} aria-hidden="true" />

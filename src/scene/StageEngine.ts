@@ -219,6 +219,16 @@ export class StageEngine {
 
     this.lastTime = performance.now();
     this.loop(this.lastTime);
+
+    // Re-bake 3D silkscreen, brass nameplate, VU dials & ON AIR sign once webfonts finish loading
+    if (typeof document !== 'undefined' && document.fonts?.ready) {
+      void document.fonts.ready.then(() => {
+        if (this.disposed) return;
+        this.mats.refreshTypography();
+        this.hardware.refreshTypography();
+        this.studioRoom.refreshTypography();
+      });
+    }
   }
 
   private bindEvents(): void {
