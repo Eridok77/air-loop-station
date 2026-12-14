@@ -1,5 +1,10 @@
 import { FilesetResolver, HandLandmarker } from '@mediapipe/tasks-vision';
-import { DEFAULT_CALIBRATION, GestureCalibration, HandFrameState } from '../store/types';
+import {
+  DEFAULT_CALIBRATION,
+  GestureCalibration,
+  HandFrameState,
+  createEmptyHandState,
+} from '../store/types';
 import { GestureClassifier, LandmarkPoint } from './GestureClassifier';
 
 export interface HandTrackerCallbacks {
@@ -242,10 +247,10 @@ export class HandTracker {
       ctx.stroke();
 
       ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(232, 225, 213, 0.52)';
+      ctx.fillStyle = 'rgba(232, 225, 213, 0.56)';
       ctx.font = '500 10px "IBM Plex Mono", monospace';
-      ctx.fillText('LEFT FX ZONE', w * m + 6, h * m + 14);
-      ctx.fillText('RIGHT STRINGS & PADS ZONE', splitX + 8, h * m + 14);
+      ctx.fillText('L · 1-5 指指挥乐队 / 握拳 DROP', w * m + 6, h * m + 14);
+      ctx.fillText('R · 拇指触四指弹音 / 横挥琶音', splitX + 8, h * m + 14);
     }
     ctx.restore();
 
@@ -275,21 +280,33 @@ export class HandTracker {
       ctx.stroke();
 
       if (detailed) {
-        // Draw crisp joint nodes
-        ctx.fillStyle = '#ffd28a';
+        // Draw crisp joint nodes; highlight thumb + 4 fingertips on right hand
         for (let i = 0; i < lm.length; i++) {
+          const isTapTip =
+            tag === 'R' &&
+            ((i === 8 && hand.fingerTaps[0]) ||
+              (i === 12 && hand.fingerTaps[1]) ||
+              (i === 16 && hand.fingerTaps[2]) ||
+              (i === 20 && hand.fingerTaps[3]));
+          ctx.fillStyle = isTapTip ? '#fff6d8' : '#ffd28a';
           ctx.beginPath();
-          ctx.arc((1 - lm[i].x) * w, lm[i].y * h, i === 4 || i === 8 ? 3.2 : 1.9, 0, Math.PI * 2);
+          ctx.arc(
+            (1 - lm[i].x) * w,
+            lm[i].y * h,
+            isTapTip ? 5.2 : i === 4 || i === 8 || i === 12 || i === 16 || i === 20 ? 3.2 : 1.8,
+            0,
+            Math.PI * 2
+          );
           ctx.fill();
         }
       }
 
-      const pt = tag === 'L' ? lm[9] : lm[8];
+      const pt = lm[9];
       const cx = (1 - pt.x) * w;
       const cy = pt.y * h;
 
       ctx.beginPath();
-      ctx.arc(cx, cy, isDrop || isPinch ? (detailed ? 9 : 5.5) : detailed ? 12 : 7.5, 0, Math.PI * 2);
+      ctx.arc(cx, cy, isDrop || isPinch ? (detailed ? 10 : 6) : detailed ? 12 : 7.5, 0, Math.PI * 2);
       ctx.strokeStyle = isDrop ? '#ff7c70' : '#ffd28a';
       ctx.lineWidth = detailed ? 2.1 : 1.6;
       ctx.stroke();
@@ -301,13 +318,16 @@ export class HandTracker {
 
       ctx.fillStyle = isDrop ? '#ff8b80' : '#ffd28a';
       ctx.font = `600 ${detailed ? 12 : 10}px "IBM Plex Mono", monospace`;
-      const badgeText = detailed
-        ? isDrop
-          ? 'L · DROP'
+      const badgeText =
+        tag === 'L'
+          ? isDrop
+            ? 'L · DROP'
+            : `L · ${hand.fingerCount}F`
           : isPinch
-          ? 'R · PINCH'
-          : tag
-        : tag;
+          ? `R · TAP (${hand.registerHigh ? 'HI' : 'LO'})`
+          : detailed
+          ? `R · ${hand.registerHigh ? 'HIGH' : 'LOW'}`
+          : 'R';
       ctx.fillText(badgeText, cx + 11, cy - 6);
     };
 
@@ -337,17 +357,7 @@ export class HandTracker {
       c?.getContext('2d')?.clearRect(0, 0, c.width, c.height);
     });
 
-    const empty: HandFrameState = {
-      visible: false,
-      x: 0.5,
-      y: 0.5,
-      z: 0,
-      pinching: false,
-      fist: false,
-      openness: 1,
-      pinchRatio: 1,
-      opennessRatio: 1.85,
-    };
+    const empty = createEmptyHandState(0.5);
     this.callbacks.onHandsUpdated(empty, empty, 0);
     this.callbacks.onStatusChange('off');
   }

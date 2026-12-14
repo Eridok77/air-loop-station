@@ -80,12 +80,12 @@ const initialState: WorkstationState = {
     beatDrop: false,
   },
   patch: {
-    leadInstrument: 'harp',
-    leadOscType: 'triangle',
+    leadInstrument: 'handpan',
+    leadOscType: 'sine',
     leadAttack: 0.005,
-    leadDecay: 0.45,
-    leadRelease: 1.15,
-    delayWet: 0.22,
+    leadDecay: 0.78,
+    leadRelease: 1.95,
+    delayWet: 0.24,
     swing: 0.04,
   },
   externalTrack: {

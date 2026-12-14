@@ -253,7 +253,7 @@ export function PatchSequencerPage({ controller }: PatchSequencerPageProps) {
 
           <section className="rack-card">
             <div className="rack-card-header">
-              <h2 className="rack-title">LEAD INSTRUMENT RACK（8 种精选乐器音色）</h2>
+              <h2 className="rack-title">LEAD INSTRUMENT RACK（6 种隔空绝配艺术乐器）</h2>
               <div className="segmented" role="group" aria-label="微调波形">
                 {OSC_TYPES.map((o) => (
                   <button

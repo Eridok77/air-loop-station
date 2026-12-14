@@ -29,13 +29,11 @@ export type KnobId = 'filter' | 'resonance' | 'reverb' | 'drive' | 'master' | 't
 export type LeadOscType = 'triangle' | 'sawtooth' | 'fatsawtooth' | 'sine';
 
 export type LeadInstrumentId =
+  | 'handpan'
   | 'harp'
   | 'rhodes'
   | 'kalimba'
-  | 'guitar'
   | 'marimba'
-  | 'synthlead'
-  | 'brass'
   | 'bellpad';
 
 export type LightingMood = 'tungsten' | 'midnight' | 'daylight';
@@ -170,6 +168,18 @@ export interface HandFrameState {
   openness: number; // 0..1
   pinchRatio: number; // live raw thumb-index / palm ratio for calibration meter
   opennessRatio: number; // live raw avg-tip / palm ratio for calibration meter
+  /** Debounced count of extended fingers (0 = fist/drop, 1..5 = ensemble layers) */
+  fingerCount: number;
+  /** Live raw count before debounce */
+  rawFingerCount: number;
+  /** Thumb-to-finger tap states: [index, middle, ring, pinky] */
+  fingerTaps: [boolean, boolean, boolean, boolean];
+  /** Live palm-normalized thumb-to-finger distances: [index, middle, ring, pinky] */
+  fingerTapRatios: [number, number, number, number];
+  /** Right-hand octave register (false = Warm Low 4 notes, true = Bright High 4 notes) */
+  registerHigh: boolean;
+  /** One-shot horizontal air-strum impulse: 1 = ascending L->R, -1 = descending R->L, 0 = none */
+  strumEvent: -1 | 0 | 1;
 }
 
 /**
@@ -213,6 +223,26 @@ export const DEFAULT_RENDER_PREFS: RenderPreferences = {
   lightingMood: 'tungsten',
 };
 
+export function createEmptyHandState(defaultX = 0.5): HandFrameState {
+  return {
+    visible: false,
+    x: defaultX,
+    y: 0.5,
+    z: 0,
+    pinching: false,
+    fist: false,
+    openness: 1,
+    pinchRatio: 1,
+    opennessRatio: 1.85,
+    fingerCount: 5,
+    rawFingerCount: 5,
+    fingerTaps: [false, false, false, false],
+    fingerTapRatios: [1, 1, 1, 1],
+    registerHigh: false,
+    strumEvent: 0,
+  };
+}
+
 export function createInitialTelemetry(): RealtimeTelemetry {
   return {
     inputLevelDb: -48,
@@ -220,28 +250,8 @@ export function createInitialTelemetry(): RealtimeTelemetry {
     stringAmplitudes: [0, 0, 0, 0, 0, 0],
     stringPhases: [0, 0, 0, 0, 0, 0],
     stringGlows: [0, 0, 0, 0, 0, 0],
-    leftHand: {
-      visible: false,
-      x: 0.2,
-      y: 0.5,
-      z: 0,
-      pinching: false,
-      fist: false,
-      openness: 1,
-      pinchRatio: 1,
-      opennessRatio: 1.85,
-    },
-    rightHand: {
-      visible: false,
-      x: 0.8,
-      y: 0.5,
-      z: 0,
-      pinching: false,
-      fist: false,
-      openness: 1,
-      pinchRatio: 1,
-      opennessRatio: 1.85,
-    },
+    leftHand: createEmptyHandState(0.2),
+    rightHand: createEmptyHandState(0.8),
     rightHoverTarget: null,
     rightWorldX: 0,
     rightWorldZ: 0,

@@ -11,13 +11,17 @@ interface LabLiveTelemetry {
   fps: number;
   leftVisible: boolean;
   leftFist: boolean;
+  leftFingers: number;
   leftOpenRatio: number;
   leftHeightPct: number;
   rightVisible: boolean;
-  rightPinching: boolean;
+  rightTaps: [boolean, boolean, boolean, boolean];
   rightPinchRatio: number;
+  rightHigh: boolean;
   rightTarget: string | null;
 }
+
+const FINGER_NAMES = ['食指', '中指', '无名指', '小指'];
 
 export function GestureLabPage({ controller }: GestureLabPageProps) {
   const cameraStatus = useWorkstationStore((s) => s.cameraStatus);
@@ -31,20 +35,21 @@ export function GestureLabPage({ controller }: GestureLabPageProps) {
     fps: 0,
     leftVisible: false,
     leftFist: false,
+    leftFingers: 5,
     leftOpenRatio: 1.85,
     leftHeightPct: 50,
     rightVisible: false,
-    rightPinching: false,
+    rightTaps: [false, false, false, false],
     rightPinchRatio: 1.0,
+    rightHigh: false,
     rightTarget: null,
   });
 
-  // Self-check achievements that light up as the user tests each gesture live
   const [checks, setChecks] = useState({
-    leftSeen: false,
+    leftLayers: false,
     leftFist: false,
-    rightSeen: false,
-    rightPinch: false,
+    rightTap: false,
+    rightRegister: false,
   });
 
   useEffect(() => {
@@ -61,32 +66,37 @@ export function GestureLabPage({ controller }: GestureLabPageProps) {
         fps: t.visionFps,
         leftVisible: t.leftHand.visible,
         leftFist: t.leftHand.fist,
+        leftFingers: t.leftHand.fingerCount,
         leftOpenRatio: t.leftHand.opennessRatio,
         leftHeightPct: Math.round((1 - t.leftHand.y) * 100),
         rightVisible: t.rightHand.visible,
-        rightPinching: t.rightHand.pinching,
+        rightTaps: [...t.rightHand.fingerTaps] as [boolean, boolean, boolean, boolean],
         rightPinchRatio: t.rightHand.pinchRatio,
+        rightHigh: t.rightHand.registerHigh,
         rightTarget: t.rightHoverTarget,
       });
 
       setChecks((prev) => {
-        const nextLeft = prev.leftSeen || t.leftHand.visible;
+        const nextLeftLayers =
+          prev.leftLayers || (t.leftHand.visible && t.leftHand.fingerCount >= 1 && !t.leftHand.fist);
         const nextFist = prev.leftFist || (t.leftHand.visible && t.leftHand.fist);
-        const nextRight = prev.rightSeen || t.rightHand.visible;
-        const nextPinch = prev.rightPinch || (t.rightHand.visible && t.rightHand.pinching);
+        const nextRightTap =
+          prev.rightTap || (t.rightHand.visible && t.rightHand.fingerTaps.some(Boolean));
+        const nextRightReg =
+          prev.rightRegister || (t.rightHand.visible && t.rightHand.registerHigh);
         if (
-          nextLeft === prev.leftSeen &&
+          nextLeftLayers === prev.leftLayers &&
           nextFist === prev.leftFist &&
-          nextRight === prev.rightSeen &&
-          nextPinch === prev.rightPinch
+          nextRightTap === prev.rightTap &&
+          nextRightReg === prev.rightRegister
         ) {
           return prev;
         }
         return {
-          leftSeen: nextLeft,
+          leftLayers: nextLeftLayers,
           leftFist: nextFist,
-          rightSeen: nextRight,
-          rightPinch: nextPinch,
+          rightTap: nextRightTap,
+          rightRegister: nextRightReg,
         };
       });
     }, 80);
@@ -102,14 +112,16 @@ export function GestureLabPage({ controller }: GestureLabPageProps) {
   const fistMeterPct = Math.max(0, Math.min(100, (1 - (live.leftOpenRatio - 0.7) / 1.4) * 100));
   const fistThresholdPct = Math.max(0, Math.min(100, (1 - (cal.fistEnter - 0.7) / 1.4) * 100));
 
+  const activeTapIdx = live.rightTaps.findIndex(Boolean);
+
   return (
     <div className="studio-page-content">
       <div className="page-header-row">
         <div>
-          <span className="page-eyebrow">OPTICAL TRACKING &amp; CALIBRATION</span>
-          <h1 className="page-title">隔空手势调试实验室</h1>
+          <span className="page-eyebrow">DUAL-HAND ENSEMBLE CALIBRATION</span>
+          <h1 className="page-title">双手合奏手势调试室</h1>
           <p className="page-subtitle">
-            微调摄像头舒适区、捏合/握拳触发阈值与平滑响应速度，改动实时生效并自动保存
+            实时观察左手 1–5 指乐队计数与右手四指轻触灵敏度，无需瞄准屏幕按钮，调校手感后自动保存
           </p>
         </div>
 
@@ -135,7 +147,6 @@ export function GestureLabPage({ controller }: GestureLabPageProps) {
       </div>
 
       <div className="studio-grid-2col">
-        {/* Left: Large Live Camera Viewport + Self-Check Targets */}
         <div className="studio-stack">
           <section className="rack-card">
             <div className="rack-card-header">
@@ -166,7 +177,7 @@ export function GestureLabPage({ controller }: GestureLabPageProps) {
                   <p>
                     {isLoading
                       ? '正在加载 MediaPipe 21 点手部识别模型…'
-                      : cameraError ?? '点击右上角“开启摄像头调试”，实时观察舒适区与 21 点骨架'}
+                      : cameraError ?? '点击右上角“开启摄像头调试”，实时测试左手 1–5 指指挥与右手四指弹奏'}
                   </p>
                   <button
                     type="button"
@@ -180,13 +191,16 @@ export function GestureLabPage({ controller }: GestureLabPageProps) {
               )}
             </div>
 
-            {/* Live Gesture Verification Targets */}
-            <div className="check-grid" aria-label="手势实时自检靶场">
-              <div className={`check-card ${checks.leftSeen ? 'passed' : ''}`}>
+            <div className="check-grid" aria-label="双手合奏实时自检靶场">
+              <div className={`check-card ${checks.leftLayers ? 'passed' : ''}`}>
                 <CheckCircle2 size={14} aria-hidden="true" />
                 <div>
-                  <strong>1. 左手入镜 [L]</strong>
-                  <span>{live.leftVisible ? `高度 ${live.leftHeightPct}%` : '举起左手至虚线左侧'}</span>
+                  <strong>1. 左手 1–5 指指挥乐队</strong>
+                  <span>
+                    {live.leftVisible
+                      ? `当前识别 ${live.leftFingers} 指 · 亮度 ${live.leftHeightPct}%`
+                      : '举起左手伸出 1–5 根手指'}
+                  </span>
                 </div>
               </div>
 
@@ -194,29 +208,36 @@ export function GestureLabPage({ controller }: GestureLabPageProps) {
                 <CheckCircle2 size={14} aria-hidden="true" />
                 <div>
                   <strong>2. 左手握拳 DROP</strong>
-                  <span>{live.leftFist ? '已触发静音!' : '握紧左拳测试'}</span>
+                  <span>{live.leftFist ? '已触发静音蓄力!' : '握紧左拳测试瞬时留白'}</span>
                 </div>
               </div>
 
-              <div className={`check-card ${checks.rightSeen ? 'passed' : ''}`}>
+              <div className={`check-card ${checks.rightTap ? 'passed' : ''}`}>
                 <CheckCircle2 size={14} aria-hidden="true" />
                 <div>
-                  <strong>3. 右手入镜 [R]</strong>
-                  <span>{live.rightVisible ? live.rightTarget ?? '已锁定指尖' : '举起右手至中右侧'}</span>
+                  <strong>3. 右手拇指触四指弹音</strong>
+                  <span>
+                    {activeTapIdx >= 0
+                      ? `正在弹奏：${FINGER_NAMES[activeTapIdx]}!`
+                      : live.rightTarget ?? '拇指轻触食/中/无名/小指'}
+                  </span>
                 </div>
               </div>
 
-              <div className={`check-card ${checks.rightPinch ? 'passed' : ''}`}>
+              <div className={`check-card ${checks.rightRegister ? 'passed' : ''}`}>
                 <CheckCircle2 size={14} aria-hidden="true" />
                 <div>
-                  <strong>4. 右手捏合 PINCH</strong>
-                  <span>{live.rightPinching ? '已触发捏合!' : '拇指+食指轻捏测试'}</span>
+                  <strong>4. 抬高右手切高音区</strong>
+                  <span>
+                    {live.rightVisible
+                      ? `当前：${live.rightHigh ? '高音区 (BRIGHT)' : '低音区 (WARM)'}`
+                      : '将右手向上抬高测试八度切换'}
+                  </span>
                 </div>
               </div>
             </div>
           </section>
 
-          {/* Live Threshold Gauges */}
           <section className="rack-card">
             <div className="rack-card-header">
               <h2 className="rack-title">REAL-TIME THRESHOLD METERS</h2>
@@ -226,20 +247,20 @@ export function GestureLabPage({ controller }: GestureLabPageProps) {
             <div className="gauge-stack">
               <div className="gauge-row">
                 <div className="studio-slider-meta">
-                  <span>右手捏合紧度（越右越紧）</span>
+                  <span>右手四指轻触紧度（最近指尖）</span>
                   <span>
                     当前比值 {live.rightPinchRatio.toFixed(2)} / 阈值 &lt; {cal.pinchEnter.toFixed(2)}
                   </span>
                 </div>
                 <div className="gauge-track">
                   <div
-                    className={`gauge-fill ${live.rightPinching ? 'triggered' : ''}`}
+                    className={`gauge-fill ${activeTapIdx >= 0 ? 'triggered' : ''}`}
                     style={{ width: `${live.rightVisible ? pinchMeterPct : 0}%` }}
                   />
                   <span
                     className="gauge-threshold-pin"
                     style={{ left: `${pinchThresholdPct}%` }}
-                    title="当前捏合触发线"
+                    title="当前轻触触发线"
                   />
                 </div>
               </div>
@@ -267,7 +288,6 @@ export function GestureLabPage({ controller }: GestureLabPageProps) {
           </section>
         </div>
 
-        {/* Right: Precision Calibration Sliders */}
         <div className="studio-stack">
           <section className="rack-card">
             <div className="rack-card-header">
@@ -278,46 +298,12 @@ export function GestureLabPage({ controller }: GestureLabPageProps) {
             <div className="slider-grid">
               <label className="studio-slider-row">
                 <div className="studio-slider-meta">
-                  <span>基础跟手速度（OneEuro Cutoff）</span>
-                  <span>{cal.minCutoff.toFixed(1)} Hz</span>
-                </div>
-                <input
-                  type="range"
-                  min={1.2}
-                  max={6.0}
-                  step={0.1}
-                  value={cal.minCutoff}
-                  onChange={(e) =>
-                    controller.updateCalibration({ minCutoff: Number(e.target.value) })
-                  }
-                />
-                <span className="slider-hint">越高越跟手，越低越平滑防抖（推荐 3.6）</span>
-              </label>
-
-              <label className="studio-slider-row">
-                <div className="studio-slider-meta">
-                  <span>快速扫弦动态加速（Beta）</span>
-                  <span>{cal.beta.toFixed(2)}</span>
-                </div>
-                <input
-                  type="range"
-                  min={0.05}
-                  max={1.2}
-                  step={0.05}
-                  value={cal.beta}
-                  onChange={(e) => controller.updateCalibration({ beta: Number(e.target.value) })}
-                />
-                <span className="slider-hint">调高可消除快速挥手划弦时的尾随延迟</span>
-              </label>
-
-              <label className="studio-slider-row">
-                <div className="studio-slider-meta">
-                  <span>右手捏合灵敏度（Pinch Threshold）</span>
+                  <span>右手四指轻触灵敏度（Finger Tap）</span>
                   <span>{cal.pinchEnter.toFixed(2)}</span>
                 </div>
                 <input
                   type="range"
-                  min={0.3}
+                  min={0.32}
                   max={0.64}
                   step={0.02}
                   value={cal.pinchEnter}
@@ -325,7 +311,25 @@ export function GestureLabPage({ controller }: GestureLabPageProps) {
                     controller.updateCalibration({ pinchEnter: Number(e.target.value) })
                   }
                 />
-                <span className="slider-hint">数值越大越容易轻捏触发（推荐 0.48）</span>
+                <span className="slider-hint">数值越大，拇指轻轻靠近食/中/无名/小指就发声（推荐 0.48）</span>
+              </label>
+
+              <label className="studio-slider-row">
+                <div className="studio-slider-meta">
+                  <span>单指连击防抖冷却（Tap Cooldown）</span>
+                  <span>{cal.stringCooldownMs} ms</span>
+                </div>
+                <input
+                  type="range"
+                  min={40}
+                  max={150}
+                  step={5}
+                  value={cal.stringCooldownMs}
+                  onChange={(e) =>
+                    controller.updateCalibration({ stringCooldownMs: Number(e.target.value) })
+                  }
+                />
+                <span className="slider-hint">防止手指轻轻颤动时连发两下重音（推荐 55–90 ms）</span>
               </label>
 
               <label className="studio-slider-row">
@@ -365,7 +369,41 @@ export function GestureLabPage({ controller }: GestureLabPageProps) {
 
               <label className="studio-slider-row">
                 <div className="studio-slider-meta">
-                  <span>舒适区边界收缩（Active Zone Margin）</span>
+                  <span>高度与挥动平滑速度（OneEuro Cutoff）</span>
+                  <span>{cal.minCutoff.toFixed(1)} Hz</span>
+                </div>
+                <input
+                  type="range"
+                  min={1.2}
+                  max={6.0}
+                  step={0.1}
+                  value={cal.minCutoff}
+                  onChange={(e) =>
+                    controller.updateCalibration({ minCutoff: Number(e.target.value) })
+                  }
+                />
+                <span className="slider-hint">越高越跟手，越低越柔顺防抖（推荐 3.6）</span>
+              </label>
+
+              <label className="studio-slider-row">
+                <div className="studio-slider-meta">
+                  <span>横挥琶音响应加速（Beta）</span>
+                  <span>{cal.beta.toFixed(2)}</span>
+                </div>
+                <input
+                  type="range"
+                  min={0.05}
+                  max={1.2}
+                  step={0.05}
+                  value={cal.beta}
+                  onChange={(e) => controller.updateCalibration({ beta: Number(e.target.value) })}
+                />
+                <span className="slider-hint">调高让右手横向轻挥琶音更干脆利落</span>
+              </label>
+
+              <label className="studio-slider-row">
+                <div className="studio-slider-meta">
+                  <span>摄像头舒适区边界（Active Margin）</span>
                   <span>{Math.round(cal.activeMargin * 100)}%</span>
                 </div>
                 <input
@@ -378,42 +416,7 @@ export function GestureLabPage({ controller }: GestureLabPageProps) {
                     controller.updateCalibration({ activeMargin: Number(e.target.value) })
                   }
                 />
-                <span className="slider-hint">适当增大后，手移动幅度更小即可覆盖 6 根弦全宽</span>
-              </label>
-
-              <label className="studio-slider-row">
-                <div className="studio-slider-meta">
-                  <span>单手模式左右分区线（Split X）</span>
-                  <span>{Math.round(cal.singleHandSplitX * 100)}%</span>
-                </div>
-                <input
-                  type="range"
-                  min={0.2}
-                  max={0.55}
-                  step={0.02}
-                  value={cal.singleHandSplitX}
-                  onChange={(e) =>
-                    controller.updateCalibration({ singleHandSplitX: Number(e.target.value) })
-                  }
-                />
-                <span className="slider-hint">单手入镜时，竖线左侧控滤波，右侧直接弹琴切轨</span>
-              </label>
-
-              <label className="studio-slider-row">
-                <div className="studio-slider-meta">
-                  <span>琴弦重触发冷却（String Cooldown）</span>
-                  <span>{cal.stringCooldownMs} ms</span>
-                </div>
-                <input
-                  type="range"
-                  min={30}
-                  max={140}
-                  step={5}
-                  value={cal.stringCooldownMs}
-                  onChange={(e) =>
-                    controller.updateCalibration({ stringCooldownMs: Number(e.target.value) })
-                  }
-                />
+                <span className="slider-hint">适当增大后，手只需小幅上下移动即可切换高/低音区与空间亮度</span>
               </label>
             </div>
           </section>

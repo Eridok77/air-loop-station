@@ -104,11 +104,6 @@ export class StageEngine {
   private lastSwipeLocalX = 0;
   private lastSwipeLocalZ = 0;
 
-  private prevAirRightValid = false;
-  private prevAirLocalX = 0;
-  private prevAirLocalZ = 0;
-  private prevAirPinch = false;
-
   private resizeObserver: ResizeObserver;
 
   constructor(
@@ -400,94 +395,24 @@ export class StageEngine {
     const rh = this.telemetry.rightHand;
     if (!rh.visible) {
       this.telemetry.rightHasWorldPos = false;
-      this.telemetry.rightHoverTarget = null;
-      this.prevAirRightValid = false;
-      this.prevAirPinch = false;
       return;
     }
 
-    const rawLocalX = -4.65 + rh.x * 9.85;
-    const rawLocalZ = -2.25 + rh.y * 4.6;
-
-    // Detect magnetic hover over Loop Pads / Toggles or Strings
-    const controlHit = this.hardware.hitTestAirControl(rawLocalX, rawLocalZ);
-    const chamberX = rawLocalX - this.hardware.stringChamberOffset.x;
-    const chamberZ = rawLocalZ - this.hardware.stringChamberOffset.z;
-
-    let displayX = rawLocalX;
-    let displayZ = rawLocalZ;
-
-    if (controlHit) {
-      // Soft magnetic pull toward hovered button/toggle center for effortless pinching
-      displayX = rawLocalX * 0.45 + controlHit.snapX * 0.55;
-      displayZ = rawLocalZ * 0.45 + controlHit.snapZ * 0.55;
-      this.telemetry.rightHoverTarget = `${controlHit.label}（捏合触发）`;
-    } else if (chamberX >= -1.65 && chamberX <= 1.65 && Math.abs(chamberZ) <= 2.38) {
-      let nearest = 0;
-      let minDist = Infinity;
-      for (let i = 0; i < 6; i++) {
-        const d = Math.abs(chamberX - this.hardware.acousticStrings.stringXs[i]);
-        if (d < minDist) {
-          minDist = d;
-          nearest = i;
-        }
-      }
-      this.telemetry.rightHoverTarget = `琴弦 #${nearest + 1}（左右划过或捏合发声）`;
-    } else {
-      this.telemetry.rightHoverTarget = null;
-    }
+    // Zero-aiming visual resonance: gently float the warm amber optical focus halo
+    // over the acoustic string chamber aligned to the currently played string & register height.
+    const activeIdx =
+      this.telemetry.activeStringIndex >= 0 && this.telemetry.activeStringIndex < 6
+        ? this.telemetry.activeStringIndex
+        : rh.registerHigh
+        ? 4
+        : 1;
+    const stringLocalX =
+      this.hardware.stringChamberOffset.x + this.hardware.acousticStrings.stringXs[activeIdx];
+    const registerZ = this.hardware.stringChamberOffset.z + (rh.registerHigh ? -0.95 : 0.85);
 
     this.telemetry.rightHasWorldPos = true;
-    this.telemetry.rightWorldX = displayX;
-    this.telemetry.rightWorldZ = displayZ;
-
-    if (this.prevAirRightValid) {
-      const crossed = this.hardware.acousticStrings.detectCrossedStrings(
-        this.prevAirLocalX,
-        this.prevAirLocalZ,
-        chamberX,
-        chamberZ
-      );
-      const velocity = Math.min(1, Math.abs(chamberX - this.prevAirLocalX) * 6.0 + 0.58);
-      for (let i = 0; i < crossed.length; i++) {
-        const idx = crossed[i];
-        if (this.hardware.acousticStrings.triggerPluck(idx, velocity, this.telemetry)) {
-          this.callbacks.onStringPluck(idx, velocity);
-        }
-      }
-    }
-
-    this.prevAirLocalX = chamberX;
-    this.prevAirLocalZ = chamberZ;
-    this.prevAirRightValid = true;
-
-    const pinchJustStarted = rh.pinching && !this.prevAirPinch;
-    this.prevAirPinch = rh.pinching;
-
-    if (pinchJustStarted) {
-      if (controlHit) {
-        if (controlHit.kind === 'pad') {
-          this.callbacks.onPadClick(controlHit.id);
-        } else if (controlHit.id === 'overdub') {
-          this.callbacks.onOverdubToggle();
-        } else if (controlHit.id === 'power') {
-          this.callbacks.onPowerToggle();
-        }
-      } else if (chamberX >= -1.65 && chamberX <= 1.65 && Math.abs(chamberZ) <= 2.38) {
-        let nearest = 0;
-        let minDist = Infinity;
-        for (let i = 0; i < 6; i++) {
-          const d = Math.abs(chamberX - this.hardware.acousticStrings.stringXs[i]);
-          if (d < minDist) {
-            minDist = d;
-            nearest = i;
-          }
-        }
-        if (minDist < 0.46 && this.hardware.acousticStrings.triggerPluck(nearest, 0.92, this.telemetry)) {
-          this.callbacks.onStringPluck(nearest, 0.92);
-        }
-      }
-    }
+    this.telemetry.rightWorldX = stringLocalX;
+    this.telemetry.rightWorldZ = registerZ;
   }
 
   public triggerVisualPluck(stringIndex: number, velocity: number): void {

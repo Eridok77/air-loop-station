@@ -4,24 +4,39 @@ import { realtimeTelemetry, useWorkstationStore } from '../store/useWorkstationS
 interface GestureHudSnapshot {
   leftVisible: boolean;
   leftFist: boolean;
+  leftFingers: number;
   filterPct: number;
   rightVisible: boolean;
-  rightPinching: boolean;
+  rightTaps: [boolean, boolean, boolean, boolean];
+  rightHigh: boolean;
   rightTarget: string | null;
 }
 
+const LEFT_LAYER_TEXT = [
+  '握拳 · BEAT DROP 静音蓄力',
+  '1 指 · 极简鼓组',
+  '2 指 · 鼓 + 贝斯',
+  '3 指 · 鼓 + 贝斯 + 和弦',
+  '4 指 · + 立体声琶音',
+  '5 指全张 · 全乐队爆发',
+];
+
+const FINGER_SHORT = ['食', '中', '无', '小'];
+
 /**
- * Live audiophile air-gesture telemetry & movement-command bar.
- * Visible only while camera tracking is active; samples telemetry at 10Hz to keep 60fps WebGL clean.
+ * Live Dual-Hand Ensemble telemetry bar.
+ * Clearly shows Left-hand conductor finger count (0..5) and Right-hand 4-finger tap LEDs + octave register.
  */
 export function AirGestureHud() {
   const cameraStatus = useWorkstationStore((s) => s.cameraStatus);
   const [snap, setSnap] = useState<GestureHudSnapshot>({
     leftVisible: false,
     leftFist: false,
+    leftFingers: 5,
     filterPct: 82,
     rightVisible: false,
-    rightPinching: false,
+    rightTaps: [false, false, false, false],
+    rightHigh: false,
     rightTarget: null,
   });
 
@@ -32,51 +47,63 @@ export function AirGestureHud() {
       setSnap({
         leftVisible: t.leftHand.visible,
         leftFist: t.leftHand.fist,
+        leftFingers: t.leftHand.fingerCount,
         filterPct: Math.round(t.filterHaloLevel * 100),
         rightVisible: t.rightHand.visible,
-        rightPinching: t.rightHand.pinching,
+        rightTaps: [...t.rightHand.fingerTaps] as [boolean, boolean, boolean, boolean],
+        rightHigh: t.rightHand.registerHigh,
         rightTarget: t.rightHoverTarget,
       });
-    }, 100);
+    }, 80);
     return () => window.clearInterval(id);
   }, [cameraStatus]);
 
   if (cameraStatus !== 'active') return null;
 
+  const anyRightTap = snap.rightTaps.some(Boolean);
+  const layerIdx = snap.leftFist ? 0 : Math.max(0, Math.min(5, snap.leftFingers));
+
   return (
-    <div className="air-hud-bar" role="status" aria-live="polite" aria-label="实时隔空手势指令状态">
+    <div className="air-hud-bar" role="status" aria-live="polite" aria-label="实时双手合奏手势状态">
       <div
         className={`air-hud-pill ${
           snap.leftFist ? 'alert' : snap.leftVisible ? 'detected' : ''
         }`}
       >
-        <span className="air-hud-tag">L 左手</span>
+        <span className="air-hud-tag">L 指挥</span>
         {snap.leftVisible ? (
           snap.leftFist ? (
-            <span className="air-hud-text">握拳 · BEAT DROP 静音中（松掌恢复）</span>
+            <span className="air-hud-text">{LEFT_LAYER_TEXT[0]}（张掌恢复）</span>
           ) : (
             <span className="air-hud-text">
-              上下移控滤波 <strong>{snap.filterPct}%</strong> · 握拳瞬时静音
+              <strong>{LEFT_LAYER_TEXT[layerIdx]}</strong> · 亮度 {snap.filterPct}%
             </span>
           )
         ) : (
-          <span className="air-hud-text muted">上下移 = 滤波 FILTER · 握拳 = 瞬时静音</span>
+          <span className="air-hud-text muted">1–5 指增减乐队层次 · 握拳静音 · 微抬调亮度</span>
         )}
       </div>
 
       <div
         className={`air-hud-pill ${
-          snap.rightPinching ? 'pinch' : snap.rightVisible ? 'detected' : ''
+          anyRightTap ? 'pinch' : snap.rightVisible ? 'detected' : ''
         }`}
       >
-        <span className="air-hud-tag">R 右手</span>
+        <span className="air-hud-tag">R 演奏</span>
         {snap.rightVisible ? (
-          <span className="air-hud-text">
-            {snap.rightPinching ? <strong>● 捏合触发 · </strong> : null}
-            {snap.rightTarget ?? '左右划过右侧 6 弦演奏 · 移至按键处捏合切换'}
+          <span className="air-hud-text air-hud-right-wrap">
+            <span className="air-finger-dots" aria-label="右手四指触发状态">
+              {FINGER_SHORT.map((label, i) => (
+                <span key={label} className={`air-finger-chip ${snap.rightTaps[i] ? 'lit' : ''}`}>
+                  {label}
+                </span>
+              ))}
+            </span>
+            <strong>{snap.rightHigh ? '高音区' : '低音区'}</strong>
+            <span className="air-hud-note">{snap.rightTarget ?? '拇指触指弹音 · 横挥琶音'}</span>
           </span>
         ) : (
-          <span className="air-hud-text muted">左右划 = 拨 6 弦 · 捏合 = 切轨/叠录</span>
+          <span className="air-hud-text muted">拇指触食/中/无名/小指弹音 · 抬手高八度 · 横挥琶音</span>
         )}
       </div>
     </div>

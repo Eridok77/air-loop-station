@@ -10,7 +10,7 @@ import {
 } from '../store/types';
 import { DrumStep, GENRE_PRESETS } from './presets';
 import { ARP_PATTERNS, PERC_PATTERNS } from './extraTracks';
-import { LEAD_INSTRUMENTS } from './instruments';
+import { resolveLeadInstrument } from './instruments';
 import { SCALES } from './scales';
 import { OverdubLooper, OverdubNote } from './OverdubLooper';
 import { FinishedRecording, MixRecorder } from './MixRecorder';
@@ -528,7 +528,7 @@ export class AudioEngine {
     time: number,
     velocity: number
   ): void {
-    const inst = LEAD_INSTRUMENTS[this.getState().patch.leadInstrument ?? 'harp'];
+    const inst = resolveLeadInstrument(this.getState().patch.leadInstrument);
     if (inst.engine === 'fm') {
       this.leadFmSynth.triggerAttackRelease(note, duration, time, velocity);
     } else {
@@ -567,7 +567,7 @@ export class AudioEngine {
     }
 
     const fullPatch = { ...this.getState().patch, ...partial };
-    const inst = LEAD_INSTRUMENTS[fullPatch.leadInstrument ?? 'harp'];
+    const inst = resolveLeadInstrument(fullPatch.leadInstrument);
 
     if (inst.engine === 'fm') {
       this.leadFmSynth.set({
@@ -646,11 +646,16 @@ export class AudioEngine {
     }
   }
 
-  pluckString(stringIndex: number, velocity = 0.85, recordIfArmed = true): void {
+  pluckString(
+    stringIndex: number,
+    velocity = 0.85,
+    recordIfArmed = true,
+    noteOverride?: string
+  ): void {
     if (!this.initialized) return;
     const idx = Math.max(0, Math.min(5, stringIndex));
     const state = this.getState();
-    const note = SCALES[state.scale].stringNotes[idx];
+    const note = noteOverride ?? SCALES[state.scale].stringNotes[idx];
     const safeVel = Math.max(0.25, Math.min(1, velocity));
 
     const triggerAt = this.safeTime(`lead_${note}`, undefined, 0.004);
@@ -661,6 +666,25 @@ export class AudioEngine {
       this.looper.recordNote(idx, continuousStep, safeVel, state.quantizeEnabled);
       this.callbacks.onOverdubMetaChange(this.looper.getCount(), this.looper.canUndo());
     }
+  }
+
+  /**
+   * Plays a zero-aiming right-hand finger-tap note (Index=0, Middle=1, Ring=2, Pinky=3)
+   * across Warm Low (4 notes) or Bright High (4 notes) registers of the active scale.
+   * Returns the visual 3D string index (0..5) and note name so the 3D harp shimmers in sync.
+   */
+  pluckFingerNote(
+    fingerIndex: number,
+    registerHigh: boolean,
+    velocity = 0.88,
+    recordIfArmed = true
+  ): { stringIndex: number; note: string } {
+    const f = Math.max(0, Math.min(3, fingerIndex));
+    const scaleDef = SCALES[this.getState().scale];
+    const note = registerHigh ? scaleDef.highFingerNotes[f] : scaleDef.lowFingerNotes[f];
+    const visualStringIndex = registerHigh ? Math.min(5, f + 2) : f;
+    this.pluckString(visualStringIndex, velocity, recordIfArmed, note);
+    return { stringIndex: visualStringIndex, note };
   }
 
   toggleOverdubStepNote(step: number, stringIndex: number): boolean {

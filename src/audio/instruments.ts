@@ -22,7 +22,27 @@ export interface LeadInstrumentSpec {
   volumeDb: number;
 }
 
+/**
+ * 6 curated air-native musical instruments tuned for effortless finger-tap & air-strum artistry.
+ */
 export const LEAD_INSTRUMENTS: Record<LeadInstrumentId, LeadInstrumentSpec> = {
+  handpan: {
+    id: 'handpan',
+    name: '空灵手碟',
+    enName: 'HANDPAN',
+    tag: '禅意泛音',
+    engine: 'fm',
+    defaultOsc: 'sine',
+    attack: 0.005,
+    decay: 0.78,
+    sustain: 0.09,
+    release: 1.95,
+    harmonicity: 2.0,
+    modulationIndex: 2.8,
+    modOscType: 'sine',
+    modDecay: 0.13,
+    volumeDb: -3.5,
+  },
   harp: {
     id: 'harp',
     name: '铜弦竖琴',
@@ -74,20 +94,6 @@ export const LEAD_INSTRUMENTS: Record<LeadInstrumentId, LeadInstrumentSpec> = {
     modDecay: 0.16,
     volumeDb: -6,
   },
-  guitar: {
-    id: 'guitar',
-    name: '尼龙木吉他',
-    enName: 'NYLON GUITAR',
-    tag: '温润木质',
-    engine: 'analog',
-    defaultOsc: 'triangle',
-    attack: 0.004,
-    decay: 0.42,
-    sustain: 0.08,
-    release: 0.92,
-    filterHz: 1950,
-    volumeDb: -4,
-  },
   marimba: {
     id: 'marimba',
     name: '暖木马林巴',
@@ -105,34 +111,6 @@ export const LEAD_INSTRUMENTS: Record<LeadInstrumentId, LeadInstrumentSpec> = {
     modDecay: 0.06,
     volumeDb: -3.5,
   },
-  synthlead: {
-    id: 'synthlead',
-    name: 'Moog 模拟主音',
-    enName: 'ANALOG LEAD',
-    tag: '厚重电子',
-    engine: 'analog',
-    defaultOsc: 'fatsawtooth',
-    attack: 0.008,
-    decay: 0.36,
-    sustain: 0.32,
-    release: 0.88,
-    filterHz: 3800,
-    volumeDb: -7,
-  },
-  brass: {
-    id: 'brass',
-    name: '复古模拟铜管',
-    enName: 'SYNTH BRASS',
-    tag: '80s 金曲',
-    engine: 'analog',
-    defaultOsc: 'sawtooth',
-    attack: 0.042,
-    decay: 0.38,
-    sustain: 0.48,
-    release: 0.72,
-    filterHz: 2600,
-    volumeDb: -6.5,
-  },
   bellpad: {
     id: 'bellpad',
     name: '星尘玻璃钟琴',
@@ -140,7 +118,7 @@ export const LEAD_INSTRUMENTS: Record<LeadInstrumentId, LeadInstrumentSpec> = {
     tag: '电影氛围',
     engine: 'fm',
     defaultOsc: 'sine',
-    attack: 0.065,
+    attack: 0.045,
     decay: 0.88,
     sustain: 0.42,
     release: 2.25,
@@ -148,17 +126,23 @@ export const LEAD_INSTRUMENTS: Record<LeadInstrumentId, LeadInstrumentSpec> = {
     modulationIndex: 2.2,
     modOscType: 'triangle',
     modDecay: 0.65,
-    volumeDb: -6.5,
+    volumeDb: -6,
   },
 };
 
 export const LEAD_INSTRUMENT_LIST: LeadInstrumentSpec[] = [
+  LEAD_INSTRUMENTS.handpan,
   LEAD_INSTRUMENTS.harp,
   LEAD_INSTRUMENTS.rhodes,
   LEAD_INSTRUMENTS.kalimba,
-  LEAD_INSTRUMENTS.guitar,
   LEAD_INSTRUMENTS.marimba,
-  LEAD_INSTRUMENTS.synthlead,
-  LEAD_INSTRUMENTS.brass,
   LEAD_INSTRUMENTS.bellpad,
 ];
+
+/** Safe resolver that falls back to handpan if an older saved snapshot references a removed instrument. */
+export function resolveLeadInstrument(id?: string): LeadInstrumentSpec {
+  if (id && id in LEAD_INSTRUMENTS) {
+    return LEAD_INSTRUMENTS[id as LeadInstrumentId];
+  }
+  return LEAD_INSTRUMENTS.handpan;
+}

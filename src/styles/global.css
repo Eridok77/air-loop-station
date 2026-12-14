@@ -853,6 +853,43 @@ input:focus-visible {
   font-family: var(--font-mono);
 }
 
+.air-hud-right-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.air-finger-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.air-finger-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  background: rgba(255, 246, 232, 0.08);
+  color: var(--text-muted);
+  font-size: 10px;
+  font-weight: 600;
+  transition: background-color 80ms ease, color 80ms ease, transform 80ms ease;
+}
+
+.air-finger-chip.lit {
+  background: var(--amber-glow);
+  color: var(--amber-ink);
+  transform: scale(1.12);
+  box-shadow: 0 0 10px rgba(240, 165, 69, 0.55);
+}
+
+.air-hud-note {
+  color: var(--text-secondary);
+}
+
 .studio-toast {
   position: fixed;
   top: calc(var(--topbar-height) + 16px);
@@ -1237,11 +1274,11 @@ input:focus-visible {
   background: #fff3d6;
 }
 
-/* 8-Instrument Tactile Selector Grid inside Patch & Seq */
+/* 6-Instrument Tactile Selector Grid inside Patch & Seq (3x2) */
 .instrument-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
 }
 
 .instrument-card {

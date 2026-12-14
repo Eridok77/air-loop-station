@@ -61,7 +61,7 @@ export function BottomTrackBar({ controller }: BottomTrackBarProps) {
         aria-label="切换 6 根铜弦演奏乐器音色"
         value={leadInstrument}
         onChange={(e) => void controller.selectLeadInstrument(e.target.value as LeadInstrumentId)}
-        title="切换右侧 6 根铜弦的乐器音色（8 种精选乐器）"
+        title="切换演奏乐器音色（6 种隔空绝配艺术乐器）"
       >
         {LEAD_INSTRUMENT_LIST.map((inst) => (
           <option key={inst.id} value={inst.id}>

@@ -9,9 +9,9 @@ export function GestureHintDrawer({ open, onClose }: GestureHintDrawerProps) {
   if (!open) return null;
 
   return (
-    <aside className="guide-drawer" role="dialog" aria-label="手势与交互指南">
+    <aside className="guide-drawer" role="dialog" aria-label="双手合奏家手势指南">
       <div className="guide-header">
-        <span className="guide-title">AIR LOOP · 操作与手势指南</span>
+        <span className="guide-title">AIR LOOP · 双手合奏家指南</span>
         <button
           type="button"
           className="cam-icon-btn"
@@ -23,46 +23,46 @@ export function GestureHintDrawer({ open, onClose }: GestureHintDrawerProps) {
       </div>
 
       <section className="guide-section">
-        <h3>左手 · 隔空 DJ 效果器（开启摄像头后）</h3>
+        <h3>左手 · 乐队指挥 &amp; 空间氛围（零瞄准）</h3>
         <ul className="guide-list">
           <li>
-            <strong>上下移动手掌</strong>：平滑扫频控制中央大旋钮 <strong>FILTER</strong>（滤波截止频率与空间混响）。
+            <strong>伸出 1–5 根手指</strong>：像乐队指挥一样实时增减伴奏层次——<strong>1 指鼓组 → 2 指+贝斯 → 3 指+和弦 → 4 指+琶音 → 5 指全乐队满编爆发</strong>！放下左手离开镜头时，伴奏会保持当前编曲继续播放。
           </li>
           <li>
-            <strong>握拳保持</strong>：触发瞬时 <strong>BEAT DROP</strong> 静音鼓/贝斯基底，松开手掌瞬间炸回节拍。
+            <strong>握拳（0 指）</strong>：触发瞬时 <strong>BEAT DROP</strong> 蓄力留白，松手张掌瞬间全乐队炸回。
+          </li>
+          <li>
+            <strong>手掌上下微抬</strong>：温和柔顺地塑形空间明暗与混响（始终保留温暖中频，绝不闷死声音）。
           </li>
         </ul>
       </section>
 
       <section className="guide-section">
-        <h3>右手 · 隔空演奏与切轨（单手在中右侧即可直接玩）</h3>
+        <h3>右手 · 五指空气乐器（完全不用瞄准琴弦或按钮）</h3>
         <ul className="guide-list">
           <li>
-            <strong>食指划过右侧 6 根铜弦</strong>：实时拨弦发声（支持单手快速扫弦）；打开 <strong>OVERDUB</strong> 拨杆即可按 16 分音符自动量化叠录进 4 小节循环。
+            <strong>大拇指轻触食 / 中 / 无名 / 小指</strong>：像弹空气钢琴/手碟一样，直接奏响当前调式的 4 个黄金音符，怎么弹都和谐好听。
           </li>
           <li>
-            <strong>移动准星靠近按键并捏合（Pinch）</strong>：靠近 1–4 号 Loop 按键、POWER 或 OVERDUB 时准星会自动磁吸，轻捏大拇指与食指即可切换。
+            <strong>手掌抬高 / 放低</strong>：自动在<strong>温暖低音区</strong>与<strong>清亮高音区</strong>间无缝切换，轻松覆盖 8 个不重复乐音。
           </li>
           <li>
-            <strong>小技巧</strong>：把手保持在右下角监控窗的虚线框内，即可轻松覆盖整台机器的所有琴弦与按键。
+            <strong>张掌左右轻挥</strong>：触发一串流光溢彩的<strong>自动琶音扫弦</strong>（从左往右为上行华彩、从右往左为下行回落），3D 铜弦同步共振发光！
           </li>
         </ul>
       </section>
 
       <section className="guide-section">
-        <h3>鼠标 / 触控双模操作</h3>
+        <h3>鼠标 / 触控与快捷控制台</h3>
         <ul className="guide-list">
           <li>
-            <strong>按住左右划过琴弦</strong>：连续扫弦演奏；单击单根琴弦可精确拨响。
+            <strong>6 种隔空绝配乐器</strong>：可在底部控台或 <strong>SEQ</strong> 随时切换<strong>空灵手碟、铜弦竖琴、罗德电钢、水晶八音盒、暖木马林巴、星尘玻璃钟琴</strong>。
           </li>
           <li>
-            <strong>上下拖拽任意电木旋钮</strong>：调节 FILTER / RES / REVERB / DRIVE / MASTER / TEMPO。
+            <strong>低频开关交给鼠标</strong>：开启叠录（OVERDUB）、切曲风、切 Pattern 变体（A/B/C）与录制混音（REC）直接在界面一键点击，让隔空手势 100% 专注于享受演奏。
           </li>
           <li>
-            <strong>单击 / 右键 1–4 发光按键</strong>：左键开关轨道静音，右键（或左下角 A/B/C 标签）切换律动变体。
-          </li>
-          <li>
-            <strong>多视角切换与自由环绕</strong>：顶栏可一键切换 <strong>FRONT / 3/4 / TOP / STRINGS</strong> 四个机位；在桌面空白处按住左键拖拽可自由 360° 旋转视角，滚轮可平滑缩放，操作硬件控件时会自动锁定相机防误触。
+            <strong>3D 实体机台直触</strong>：鼠标依然可以直接按住扫弦、拖拽电木旋钮、点击发光按键，或在空白桌面自由 360° 环绕欣赏模拟录音棚。
           </li>
         </ul>
       </section>
