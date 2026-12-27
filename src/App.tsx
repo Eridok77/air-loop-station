@@ -14,6 +14,7 @@ import { CameraPipWidget } from './components/CameraPipWidget';
 import { AudioUnlockOverlay } from './components/AudioUnlockOverlay';
 import { GestureHintDrawer } from './components/GestureHintDrawer';
 import { AirGestureHud } from './components/AirGestureHud';
+import { AirPitchRibbon } from './components/AirPitchRibbon';
 import { PatchSequencerPage } from './components/PatchSequencerPage';
 import { GestureLabPage } from './components/GestureLabPage';
 import { AcademyPage } from './components/AcademyPage';
@@ -150,6 +151,7 @@ export function App() {
         </div>
 
         <AudioUnlockOverlay controller={controller} />
+        <AirPitchRibbon controller={controller} />
         <BottomTrackBar controller={controller} />
       </div>
 

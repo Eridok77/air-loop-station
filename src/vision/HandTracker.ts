@@ -16,8 +16,10 @@ export interface HandTrackerCallbacks {
   getCalibration: () => GestureCalibration;
 }
 
-const WASM_CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm';
-const MODEL_URL =
+const LOCAL_WASM_DIR = './mediapipe/wasm';
+const LOCAL_MODEL_URL = './mediapipe/hand_landmarker.task';
+const FALLBACK_WASM_CDN = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18/wasm';
+const FALLBACK_MODEL_URL =
   'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 
 const HAND_BONES: [number, number][] = [
@@ -107,41 +109,15 @@ export class HandTracker {
 
     try {
       if (!this.landmarker) {
-        const vision = await FilesetResolver.forVisionTasks(WASM_CDN);
-        this.landmarker = await HandLandmarker.createFromOptions(vision, {
-          baseOptions: {
-            modelAssetPath: MODEL_URL,
-            delegate: 'GPU',
-          },
-          runningMode: 'VIDEO',
-          numHands: 2,
-          minHandDetectionConfidence: 0.38,
-          minHandPresenceConfidence: 0.35,
-          minTrackingConfidence: 0.35,
-        });
+        this.landmarker = await this.initLandmarkerWithFallback();
       }
     } catch {
-      try {
-        const vision = await FilesetResolver.forVisionTasks(WASM_CDN);
-        this.landmarker = await HandLandmarker.createFromOptions(vision, {
-          baseOptions: {
-            modelAssetPath: MODEL_URL,
-            delegate: 'CPU',
-          },
-          runningMode: 'VIDEO',
-          numHands: 2,
-          minHandDetectionConfidence: 0.38,
-          minHandPresenceConfidence: 0.35,
-          minTrackingConfidence: 0.35,
-        });
-      } catch {
-        this.stopStreamOnly();
-        this.callbacks.onStatusChange(
-          'unsupported',
-          '手势模型加载失败（请检查网络连接），鼠标 / 触控模式可继续使用'
-        );
-        return false;
-      }
+      this.stopStreamOnly();
+      this.callbacks.onStatusChange(
+        'unsupported',
+        '手势模型加载失败（请检查网络连接），鼠标 / 触控模式可继续使用'
+      );
+      return false;
     }
 
     this.bindStreamToVideo(this.pipVideo);
@@ -155,6 +131,36 @@ export class HandTracker {
     this.callbacks.onStatusChange('active');
     this.tick();
     return true;
+  }
+
+  private async initLandmarkerWithFallback(): Promise<HandLandmarker> {
+    const attempts: { wasm: string; model: string; delegate: 'GPU' | 'CPU' }[] = [
+      { wasm: LOCAL_WASM_DIR, model: LOCAL_MODEL_URL, delegate: 'GPU' },
+      { wasm: LOCAL_WASM_DIR, model: LOCAL_MODEL_URL, delegate: 'CPU' },
+      { wasm: FALLBACK_WASM_CDN, model: FALLBACK_MODEL_URL, delegate: 'GPU' },
+      { wasm: FALLBACK_WASM_CDN, model: FALLBACK_MODEL_URL, delegate: 'CPU' },
+    ];
+
+    let lastErr: unknown = null;
+    for (const cfg of attempts) {
+      try {
+        const vision = await FilesetResolver.forVisionTasks(cfg.wasm);
+        return await HandLandmarker.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath: cfg.model,
+            delegate: cfg.delegate,
+          },
+          runningMode: 'VIDEO',
+          numHands: 2,
+          minHandDetectionConfidence: 0.38,
+          minHandPresenceConfidence: 0.35,
+          minTrackingConfidence: 0.35,
+        });
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr ?? new Error('HandLandmarker initialization failed');
   }
 
   private tick = (): void => {

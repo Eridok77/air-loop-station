@@ -31,6 +31,7 @@ const LEFT_LAYER_TEXT = [
 export function AirGestureHud() {
   const cameraStatus = useWorkstationStore((s) => s.cameraStatus);
   const scale = useWorkstationStore((s) => s.scale);
+  const airPlayMode = useWorkstationStore((s) => s.airPlayMode);
   const [snap, setSnap] = useState<GestureHudSnapshot>({
     leftVisible: false,
     leftFist: false,
@@ -70,7 +71,13 @@ export function AirGestureHud() {
   const padNotes = SCALES[scale].padNotes;
   const activeNote = padNotes[snap.rightPadIndex] ?? 'C4';
   const feelLabel =
-    snap.rightDensity < 0.35 ? '舒缓' : snap.rightDensity < 0.72 ? '流畅' : '流光琶音';
+    airPlayMode === 'glide'
+      ? 'GLIDE 滑音'
+      : snap.rightDensity < 0.35
+      ? '1/4 舒缓'
+      : snap.rightDensity < 0.72
+      ? '1/8 流畅'
+      : '1/16 流光';
 
   return (
     <div className="air-hud-bar" role="status" aria-live="polite" aria-label="实时双手合奏手势状态">

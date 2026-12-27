@@ -9,7 +9,8 @@ interface PadCellRig {
   localZ: number;
   capGroup: THREE.Group;
   skirtMat: THREE.MeshStandardMaterial;
-  topMat: THREE.MeshStandardMaterial;
+  topMat: THREE.MeshPhysicalMaterial;
+  legendMat: THREE.MeshBasicMaterial;
   bounceMat: THREE.MeshBasicMaterial;
   labelCanvas: HTMLCanvasElement;
   labelTexture: THREE.CanvasTexture;
@@ -21,16 +22,16 @@ interface PadCellRig {
 
 const KEY_HINTS = ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K'];
 
-// Bottom-to-top ascending pitch (Row 3 = Pads 0,1; Row 0 = Pads 6,7)
+// Bottom-to-top ascending pitch (shifted gently back so front silkscreen header is 100% unobstructed!)
 const PAD_COORDS: [number, number][] = [
-  [-0.78, 1.66], // 0: bottom-left
-  [0.78, 1.66],  // 1: bottom-right
-  [-0.78, 0.58], // 2
-  [0.78, 0.58],  // 3
-  [-0.78, -0.5], // 4
-  [0.78, -0.5],  // 5
-  [-0.78, -1.58], // 6: top-left
-  [0.78, -1.58],  // 7: top-right
+  [-0.78, 1.4],   // 0: bottom-left (C4)
+  [0.78, 1.4],    // 1: bottom-right (D4)
+  [-0.78, 0.36],  // 2
+  [0.78, 0.36],   // 3
+  [-0.78, -0.68], // 4
+  [0.78, -0.68],  // 5
+  [-0.78, -1.72], // 6: top-left
+  [0.78, -1.72],  // 7: top-right (E5)
 ];
 
 function createSoftBounceTexture(): THREE.CanvasTexture {
@@ -61,34 +62,34 @@ function paintPadLegend(
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, W, H);
 
-  // Subtle etched inner border
-  ctx.strokeStyle = 'rgba(232, 224, 210, 0.14)';
-  ctx.lineWidth = 3;
+  // Subtle etched warm-brass inner hairline border
+  ctx.strokeStyle = 'rgba(210, 178, 124, 0.22)';
+  ctx.lineWidth = 2.5;
   ctx.strokeRect(14, 14, W - 28, H - 28);
 
   // Top-left pad number (01..08)
-  ctx.font = '600 28px "JetBrains Mono", monospace';
-  ctx.fillStyle = 'rgba(210, 178, 124, 0.72)';
+  ctx.font = '600 26px "JetBrains Mono", monospace';
+  ctx.fillStyle = 'rgba(216, 182, 126, 0.85)';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   ctx.fillText(String(index + 1).padStart(2, '0'), 26, 22);
 
   // Top-right subtle keyboard shortcut hint
-  ctx.font = '600 26px "Barlow Condensed", sans-serif';
-  ctx.fillStyle = 'rgba(180, 170, 155, 0.55)';
+  ctx.font = '600 24px "Barlow Condensed", sans-serif';
+  ctx.fillStyle = 'rgba(202, 190, 172, 0.68)';
   ctx.textAlign = 'right';
   ctx.fillText(`KEY ${KEY_HINTS[index]}`, W - 26, 22);
 
-  // Center bold note label
+  // Center bold silkscreened note label
   ctx.font = '700 72px "Barlow Condensed", sans-serif';
-  ctx.fillStyle = 'rgba(245, 238, 226, 0.92)';
+  ctx.fillStyle = '#f5ede0';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(noteName, W / 2, H / 2 + 12);
+  ctx.fillText(noteName, W / 2, H / 2 + 10);
 
   // Register micro-bar at bottom (warm low vs bright high)
-  ctx.fillStyle = index >= 4 ? 'rgba(255, 214, 148, 0.5)' : 'rgba(210, 178, 124, 0.3)';
-  ctx.fillRect(W / 2 - 34, H - 28, 68, 4);
+  ctx.fillStyle = index >= 4 ? 'rgba(255, 208, 134, 0.72)' : 'rgba(210, 178, 124, 0.44)';
+  ctx.fillRect(W / 2 - 36, H - 28, 72, 4);
 }
 
 function paintHeaderPlaque(canvas: HTMLCanvasElement): void {
@@ -169,7 +170,8 @@ export class PerformancePads {
     const headerGeo = this.trackGeo(new THREE.PlaneGeometry(2.6, 0.3));
     headerGeo.rotateX(-Math.PI / 2);
     const headerMesh = new THREE.Mesh(headerGeo, headerMat);
-    headerMesh.position.set(0, 0.025, -2.23);
+    // Placed on the front lower deck margin so it is 100% unobstructed from FRONT and 3/4 views!
+    headerMesh.position.set(0, 0.026, 2.2);
     this.group.add(headerMesh);
 
     // 4 turned brass corner mounting screws on the pad deck
@@ -249,16 +251,20 @@ export class PerformancePads {
       skirt.position.y = 0.01;
       capGroup.add(skirt);
 
-      // Sculpted smoked rubber/bakelite pad cap
+      // Rich deep charcoal matte-satin smoked bakelite/silicone pad cap (no washed-out grey!)
       const topMat = this.trackMat(
-        new THREE.MeshStandardMaterial({
-          color: bakeliteMat.color.clone().offsetHSL(0, 0, 0.04),
-          roughness: 0.42,
-          metalness: 0.14,
-          emissive: new THREE.Color('#e8a449'),
-          emissiveIntensity: 0.04,
+        new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color('#141619'),
+          roughness: 0.68,
+          metalness: 0.06,
+          clearcoat: 0.16,
+          clearcoatRoughness: 0.52,
+          envMapIntensity: 0.42,
+          emissive: new THREE.Color('#d89034'),
+          emissiveIntensity: 0.02,
         })
       );
+      void bakeliteMat;
       const cap = new THREE.Mesh(capGeo, topMat);
       cap.position.y = 0.08;
       cap.castShadow = true;
@@ -279,7 +285,9 @@ export class PerformancePads {
       const legendMat = this.trackMat(
         new THREE.MeshBasicMaterial({
           map: labelTexture,
+          color: new THREE.Color('#e8dfd0'),
           transparent: true,
+          opacity: 0.86,
           depthWrite: false,
         })
       );
@@ -301,6 +309,7 @@ export class PerformancePads {
         capGroup,
         skirtMat,
         topMat,
+        legendMat,
         bounceMat,
         labelCanvas,
         labelTexture,
@@ -389,7 +398,9 @@ export class PerformancePads {
 
       pad.skirtMat.emissiveIntensity = skirtEmissive;
       pad.topMat.emissiveIntensity =
-        (poweredOn && isFocused ? 0.14 : 0.02) + pad.flashEnergy * 0.45;
+        (poweredOn && isFocused ? 0.11 : 0.01) + pad.flashEnergy * 0.36;
+      pad.legendMat.opacity = Math.min(1, (poweredOn ? (isFocused ? 0.96 : 0.8) : 0.48) + pad.flashEnergy * 0.3);
+      pad.legendMat.color.set(pad.flashEnergy > 0.2 || isFocused ? '#ffe2a8' : '#e8dfd0');
       pad.bounceMat.opacity =
         (poweredOn ? (isFocused ? 0.24 : 0.05) : 0) + pad.flashEnergy * 0.52;
 

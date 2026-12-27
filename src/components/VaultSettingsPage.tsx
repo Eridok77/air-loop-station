@@ -23,9 +23,9 @@ interface VaultSettingsPageProps {
 }
 
 const LIGHTING_MOODS: { id: LightingMood; label: string; desc: string }[] = [
-  { id: 'tungsten', label: '暖钨丝棚拍', desc: '经典模拟录音棚暖光（推荐）' },
-  { id: 'midnight', label: '深夜暗房', desc: '低压暗调氛围，突显琥珀背光' },
-  { id: 'daylight', label: '自然光工作台', desc: '通透中性白光，细节最清晰' },
+  { id: 'tungsten', label: '暖钨丝棚拍 · 推荐', desc: '经典模拟录音棚暖光' },
+  { id: 'midnight', label: '深夜暗房', desc: '低压暗调，突显琥珀背光' },
+  { id: 'daylight', label: '自然光工作台', desc: '通透白光，机身细节清晰' },
 ];
 
 function formatTime(sec: number): string {

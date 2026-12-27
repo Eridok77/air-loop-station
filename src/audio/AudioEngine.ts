@@ -86,14 +86,21 @@ export class AudioEngine {
   private recorder = new MixRecorder();
   private externalDeck: ExternalTrackDeck;
   private getState: () => WorkstationState;
+  private getTelemetry: () => RealtimeTelemetry;
   private callbacks: AudioEngineCallbacks;
   private lastVoiceTime = new Map<string, number>();
+  private airArpCycle = 0;
 
   // Editable per-(genre:pattern) 16-step drum grids cloned lazily from GENRE_PRESETS
   private customDrumGrids = new Map<string, (DrumStep | null)[]>();
 
-  constructor(getState: () => WorkstationState, callbacks: AudioEngineCallbacks) {
+  constructor(
+    getState: () => WorkstationState,
+    getTelemetry: () => RealtimeTelemetry,
+    callbacks: AudioEngineCallbacks
+  ) {
     this.getState = getState;
+    this.getTelemetry = getTelemetry;
     this.callbacks = callbacks;
     this.externalDeck = new ExternalTrackDeck({
       onTimeUpdate: (cur, dur) => this.callbacks.onExternalTrackTime(cur, dur),
@@ -213,7 +220,7 @@ export class AudioEngine {
 
     this.inputMeter = new Tone.Meter({ smoothing: 0.72 });
     this.outputMeter = new Tone.Meter({ smoothing: 0.78 });
-    this.waveformAnalyzer = new Tone.Waveform(128);
+    this.waveformAnalyzer = new Tone.Waveform(1024);
 
     this.masterFilter = new Tone.Filter({
       type: 'lowpass',
@@ -538,6 +545,44 @@ export class AudioEngine {
           this.triggerActiveLeadVoice(noteName, '4n', triggerAt, noteEv.velocity * 0.85);
           Tone.getDraw().schedule(() => {
             this.callbacks.onOverdubPluckVisual(noteEv.stringIndex, noteEv.velocity * 0.8);
+          }, time);
+        }
+      }
+
+      // 7. Hardware-Clocked Right-Hand AUTO-ARP Air Ribbon (sample-accurate WebAudio scheduling!)
+      const telemetry = this.getTelemetry();
+      const rh = telemetry.rightHand;
+      if (state.airPlayMode === 'arp' && rh.visible && rh.airPlaying) {
+        const density = rh.airDensity;
+        const stride = density < 0.35 ? 4 : density < 0.72 ? 2 : 1;
+        if (step % stride === 0) {
+          const offsets =
+            density < 0.35
+              ? [0, 0, 2, 0]
+              : density < 0.72
+              ? [0, 1, 0, 2]
+              : [0, 1, 2, 1];
+          const offset = offsets[this.airArpCycle % offsets.length];
+          this.airArpCycle = (this.airArpCycle + 1) % 64;
+
+          const targetPad = Math.max(0, Math.min(7, rh.airPadIndex + offset));
+          const noteName = SCALES[state.scale].padNotes[targetPad] ?? 'C4';
+          const vel = Math.max(0.35, Math.min(1, 0.64 + density * 0.28));
+          const triggerAt = this.safeTime(`lead_${noteName}`, time + 0.002, 0.004);
+          this.triggerActiveLeadVoice(noteName, stride >= 4 ? '4n' : '8n', triggerAt, vel);
+
+          if (state.isOverdubbing) {
+            this.looper.recordNote(targetPad, step, vel, true);
+          }
+
+          const feel = density < 0.35 ? '舒缓' : density < 0.72 ? '流畅' : '流光琶音';
+          Tone.getDraw().schedule(() => {
+            telemetry.activeStringIndex = targetPad;
+            telemetry.rightHoverTarget = `PAD 0${targetPad + 1} · ${noteName}（${feel}）`;
+            this.callbacks.onOverdubPluckVisual(targetPad, vel);
+            if (state.isOverdubbing) {
+              this.callbacks.onOverdubMetaChange(this.looper.getCount(), this.looper.canUndo());
+            }
           }, time);
         }
       }

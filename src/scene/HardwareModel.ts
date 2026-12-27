@@ -77,7 +77,7 @@ export class HardwareModel {
   private padBounceTex: THREE.CanvasTexture;
 
   /** Position of the big FILTER knob in consoleTopGroup local space */
-  public readonly filterKnobLocalPos = new THREE.Vector3(-1.72, 0.74, 0.25);
+  public readonly filterKnobLocalPos = new THREE.Vector3(-1.72, 0.74, 0.22);
 
   /** Position of the AcousticStrings group inside consoleTopGroup */
   public readonly stringChamberOffset = new THREE.Vector3(3.48, 0.44, 0.0);
@@ -269,34 +269,36 @@ export class HardwareModel {
     this.addVuMeter(fpGroup, -1.25, -1.52, this.inputVu);
     this.addVuMeter(fpGroup, 1.25, -1.52, this.outputVu);
 
-    // 3 Machined Brass Toggle Switches
-    this.addBrassToggle(fpGroup, 'power', -2.62, -1.68, '#f0a545');
-    this.addBrassToggle(fpGroup, 'bypass', 0.0, -1.68, '#f0a545');
-    this.addBrassToggle(fpGroup, 'overdub', 2.62, -1.68, '#d6453a');
+    // 3 Machined Brass Toggle Switches (moved slightly forward so top labels stay clear)
+    this.addBrassToggle(fpGroup, 'power', -2.62, -1.62, '#f0a545');
+    this.addBrassToggle(fpGroup, 'bypass', 0.0, -1.62, '#f0a545');
+    this.addBrassToggle(fpGroup, 'overdub', 2.62, -1.62, '#d6453a');
 
     // Hero Center FILTER Knob (with brushed machined aluminum chamfered top cap!)
-    this.addBakeliteKnob(fpGroup, 'filter', 0.0, 0.25, 0.56, 0.48, true);
+    this.addBakeliteKnob(fpGroup, 'filter', 0.0, 0.22, 0.56, 0.48, true);
 
-    // 5 Secondary Sculpted Fluted Bakelite Knobs
-    this.addBakeliteKnob(fpGroup, 'resonance', -2.52, 0.25, 0.31, 0.36, false);
-    this.addBakeliteKnob(fpGroup, 'reverb', -1.46, 0.25, 0.31, 0.36, false);
-    this.addBakeliteKnob(fpGroup, 'drive', 1.46, 0.25, 0.31, 0.36, false);
-    this.addBakeliteKnob(fpGroup, 'master', 2.52, 0.25, 0.31, 0.36, false);
-    this.addBakeliteKnob(fpGroup, 'tempo', -2.42, 1.76, 0.31, 0.36, false);
+    // 5 Secondary Sculpted Fluted Bakelite Knobs (TEMPO shifted left/down so RES stays 100% visible)
+    this.addBakeliteKnob(fpGroup, 'resonance', -2.52, 0.18, 0.3, 0.34, false);
+    this.addBakeliteKnob(fpGroup, 'reverb', -1.46, 0.18, 0.3, 0.34, false);
+    this.addBakeliteKnob(fpGroup, 'drive', 1.46, 0.18, 0.3, 0.34, false);
+    this.addBakeliteKnob(fpGroup, 'master', 2.52, 0.18, 0.3, 0.34, false);
+    this.addBakeliteKnob(fpGroup, 'tempo', -2.62, 1.84, 0.27, 0.3, false);
 
-    // 4 Beveled Backlit Tactile Loop Track Pushbuttons
+    // All 6 Beveled Backlit Tactile Loop Track Pushbuttons (1:1 synced with 6 audio tracks!)
     const padConfigs: { id: TrackId; x: number }[] = [
-      { id: 'drums', x: -1.18 },
-      { id: 'bass', x: -0.46 },
-      { id: 'chords', x: 0.26 },
-      { id: 'lead', x: 0.98 },
+      { id: 'drums', x: -1.62 },
+      { id: 'bass', x: -1.06 },
+      { id: 'chords', x: -0.5 },
+      { id: 'arp', x: 0.06 },
+      { id: 'perc', x: 0.62 },
+      { id: 'lead', x: 1.18 },
     ];
-    padConfigs.forEach((cfg) => this.addLoopPad(fpGroup, cfg.id, cfg.x, 1.84));
+    padConfigs.forEach((cfg) => this.addLoopPad(fpGroup, cfg.id, cfg.x, 1.7));
 
     // Beveled Brushed Brass "AIR LOOP" Nameplate
-    const npGeo = this.trackGeo(new RoundedBoxGeometry(1.44, 0.055, 0.4, 3, 0.015));
+    const npGeo = this.trackGeo(new RoundedBoxGeometry(1.36, 0.055, 0.38, 3, 0.015));
     const nameplate = new THREE.Mesh(npGeo, this.mats.brassNameplate);
-    nameplate.position.set(2.3, 0.1, 1.92);
+    nameplate.position.set(2.36, 0.1, 1.92);
     nameplate.castShadow = true;
     fpGroup.add(nameplate);
   }
@@ -540,7 +542,7 @@ export class HardwareModel {
     parent.add(padRoot);
 
     // Soft warm amber reflection decal glowing directly on the brushed faceplate around each active button
-    const bounceGeo = this.trackGeo(new THREE.PlaneGeometry(0.92, 0.9));
+    const bounceGeo = this.trackGeo(new THREE.PlaneGeometry(0.76, 0.78));
     bounceGeo.rotateX(-Math.PI / 2);
     const bounceMat = this.trackMat(
       new THREE.MeshBasicMaterial({
@@ -555,8 +557,8 @@ export class HardwareModel {
     bouncePlane.position.y = 0.008;
     padRoot.add(bouncePlane);
 
-    // Beveled dark-metal recessed socket frame
-    const frameGeo = this.trackGeo(new RoundedBoxGeometry(0.6, 0.06, 0.56, 3, 0.018));
+    // Beveled dark-metal recessed socket frame (proportioned cleanly for 6-channel bank)
+    const frameGeo = this.trackGeo(new RoundedBoxGeometry(0.48, 0.06, 0.48, 3, 0.016));
     const frame = new THREE.Mesh(frameGeo, this.mats.bezelMetal);
     frame.position.y = 0.03;
     padRoot.add(frame);
@@ -574,21 +576,21 @@ export class HardwareModel {
         roughness: 0.25,
       })
     );
-    const skirtGeo = this.trackGeo(new RoundedBoxGeometry(0.5, 0.095, 0.46, 3, 0.025));
+    const skirtGeo = this.trackGeo(new RoundedBoxGeometry(0.4, 0.09, 0.4, 3, 0.022));
     const skirt = new THREE.Mesh(skirtGeo, glowMat);
     skirt.position.y = 0.045;
     capGroup.add(skirt);
 
     // Smooth beveled matte-gloss dark bakelite keycap
-    const capGeo = this.trackGeo(new RoundedBoxGeometry(0.46, 0.095, 0.42, 4, 0.032));
+    const capGeo = this.trackGeo(new RoundedBoxGeometry(0.36, 0.09, 0.36, 4, 0.028));
     const cap = new THREE.Mesh(capGeo, this.mats.bakelite);
-    cap.position.y = 0.115;
+    cap.position.y = 0.11;
     cap.castShadow = true;
     cap.receiveShadow = true;
     capGroup.add(cap);
 
     // 3 subtle pattern micro-dots (A / B / C)
-    const dotGeo = this.trackGeo(new THREE.CircleGeometry(0.02, 12));
+    const dotGeo = this.trackGeo(new THREE.CircleGeometry(0.017, 12));
     dotGeo.rotateX(-Math.PI / 2);
     const patternDotMats: THREE.MeshBasicMaterial[] = [];
     for (let p = 0; p < 3; p++) {
@@ -597,11 +599,11 @@ export class HardwareModel {
       );
       patternDotMats.push(dm);
       const dot = new THREE.Mesh(dotGeo, dm);
-      dot.position.set((p - 1) * 0.088, 0.165, 0.105);
+      dot.position.set((p - 1) * 0.072, 0.158, 0.085);
       capGroup.add(dot);
     }
 
-    const hitGeo = this.trackGeo(new THREE.BoxGeometry(0.64, 0.34, 0.6));
+    const hitGeo = this.trackGeo(new THREE.BoxGeometry(0.52, 0.34, 0.54));
     const hitMat = this.trackMat(new THREE.MeshBasicMaterial({ visible: false }));
     const hitMesh = new THREE.Mesh(hitGeo, hitMat);
     hitMesh.position.y = 0.14;

@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import {
+  AirPlayMode,
   AppPageId,
   CameraTrackingStatus,
   CameraViewMode,
@@ -112,6 +113,7 @@ const initialState: WorkstationState = {
   cameraStatus: 'off',
   cameraError: null,
   cameraCollapsed: false,
+  airPlayMode: 'arp',
   isRecordingMix: false,
   recordingSeconds: 0,
   currentBeat: 0,
@@ -362,6 +364,10 @@ export const workstationStore = {
 
   setCameraCollapsed(cameraCollapsed: boolean) {
     setState((prev) => ({ ...prev, cameraCollapsed }));
+  },
+
+  setAirPlayMode(airPlayMode: AirPlayMode) {
+    setState((prev) => ({ ...prev, airPlayMode }));
   },
 
   setRecordingState(isRecordingMix: boolean, recordingSeconds = 0) {

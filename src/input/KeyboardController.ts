@@ -103,6 +103,9 @@ export function bindStudioKeyboard(
       case 'KeyC':
         void controller.toggleCamera();
         break;
+      case 'KeyM':
+        controller.toggleAirPlayMode();
+        break;
       case 'Slash':
         onToggleGuide();
         break;

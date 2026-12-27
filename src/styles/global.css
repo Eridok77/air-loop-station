@@ -2438,6 +2438,120 @@ input:focus-visible {
 }
 
 /* ============================================================================
+   Stage Vertical Optical Pitch Ribbon Gauge (60fps Cursor, Zero Re-renders)
+   ============================================================================ */
+.pitch-ribbon {
+  position: fixed;
+  right: var(--space-5);
+  top: 50%;
+  transform: translateY(-56%);
+  z-index: 17;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+  width: 76px;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: var(--surface-panel);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-card), inset 0 0 0 1px var(--hairline-strong);
+}
+
+.pitch-ribbon-mode-btn {
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--radius-xs);
+  background: var(--amber-soft);
+  box-shadow: inset 0 0 0 1px var(--hairline-amber);
+  font-family: var(--font-label);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--amber-bright);
+  text-align: center;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.pitch-ribbon-mode-btn:hover {
+  background: var(--amber-glow);
+  color: var(--amber-ink);
+}
+
+.pitch-ribbon-track {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-left: 8px;
+}
+
+.pitch-ribbon-track::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 9999px;
+  background: rgba(210, 178, 124, 0.2);
+}
+
+.pitch-ribbon-cursor {
+  position: absolute;
+  left: -1px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -4px;
+  border-radius: var(--radius-full);
+  background: var(--amber-bright);
+  box-shadow: 0 0 10px rgba(235, 166, 74, 0.95);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+
+.pitch-ribbon-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: var(--radius-xs);
+  background: var(--surface-well);
+  box-shadow: inset 0 0 0 1px var(--hairline);
+  transition: background-color 90ms ease, box-shadow 90ms ease;
+}
+
+.pitch-ribbon-idx {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-muted);
+}
+
+.pitch-ribbon-note {
+  font-family: var(--font-label);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+.pitch-ribbon-cell.lit {
+  background: linear-gradient(90deg, rgba(235, 166, 74, 0.3) 0%, rgba(235, 166, 74, 0.14) 100%);
+  box-shadow: inset 0 0 0 1px var(--hairline-amber);
+}
+
+.pitch-ribbon-cell.lit .pitch-ribbon-idx {
+  color: var(--metal-brass);
+}
+
+.pitch-ribbon-cell.lit .pitch-ribbon-note {
+  color: var(--amber-bright);
+}
+
+/* ============================================================================
    Responsive Breakpoints
    ============================================================================ */
 @media (max-width: 1220px) {
@@ -2455,19 +2569,38 @@ input:focus-visible {
   }
 }
 
+@media (max-width: 980px) {
+  .bottom-status-strip {
+    left: var(--space-3);
+    bottom: var(--space-3);
+    max-width: calc(100vw - 24px);
+    overflow: visible;
+  }
+
+  .cam-widget {
+    right: var(--space-3);
+    bottom: 98px;
+  }
+
+  .unlock-strip {
+    bottom: 146px;
+    max-width: calc(100vw - 28px);
+  }
+}
+
 @media (max-width: 840px) {
   .top-bar {
     padding: 0 var(--space-3);
     gap: var(--space-2);
   }
 
-  .top-bar-center {
+  .tap-tempo-btn {
     display: none;
   }
 
   .page-nav-rail {
     min-width: 0;
-    width: 100%;
+    flex: 1;
   }
 
   .page-nav-btn {
@@ -2480,14 +2613,7 @@ input:focus-visible {
   }
 
   .studio-page-overlay {
-    padding: var(--space-4) var(--space-3) 80px;
-  }
-
-  .bottom-status-strip {
-    left: var(--space-2);
-    bottom: var(--space-2);
-    max-width: calc(100vw - 16px);
-    overflow: visible;
+    padding: var(--space-4) var(--space-3) 84px;
   }
 
   .studio-select.compact .studio-select-prefix {
@@ -2500,8 +2626,17 @@ input:focus-visible {
 
   .cam-widget {
     right: var(--space-2);
-    bottom: 62px;
-    width: 180px;
+    bottom: 98px;
+    width: 184px;
+  }
+
+  .cam-widget.collapsed {
+    width: auto;
+  }
+
+  .pitch-ribbon {
+    right: var(--space-2);
+    width: 68px;
   }
 
   .preset-grid,
@@ -2519,5 +2654,18 @@ input:focus-visible {
   .lesson-card button {
     grid-column: 1 / -1;
     justify-self: start;
+  }
+}
+
+@media (max-width: 600px) {
+  .bpm-step-btn,
+  .bpm-unit {
+    display: none;
+  }
+
+  .unlock-strip {
+    bottom: 158px;
+    padding: 7px 10px;
+    font-size: 11px;
   }
 }

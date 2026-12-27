@@ -3,6 +3,7 @@ import { GENRE_PRESETS } from '../audio/presets';
 import { resolveLeadInstrument } from '../audio/instruments';
 import { HandTracker } from '../vision/HandTracker';
 import {
+  AirPlayMode,
   AppPageId,
   CameraViewMode,
   DrumRowId,
@@ -34,18 +35,18 @@ export class InputController {
   private lastLeftEnsembleLayers: number | null = null;
   private lastAirPadIndex = -1;
   private lastAirNoteTimeMs = 0;
-  private lastAirArpStep = -1;
-  private airArpCycle = 0;
   private tapTimes: number[] = [];
   private preSoloSnapshot: Record<TrackId, boolean> | null = null;
   private momentaryDropActive = false;
 
   constructor() {
-    this.audio = new AudioEngine(() => workstationStore.getState(), {
-      onStepChange: (stepIndex, beatIndex) => {
-        workstationStore.setTransportStep(stepIndex, beatIndex);
-        this.onTransportSixteenthStep(stepIndex);
-      },
+    this.audio = new AudioEngine(
+      () => workstationStore.getState(),
+      () => realtimeTelemetry,
+      {
+        onStepChange: (stepIndex, beatIndex) => {
+          workstationStore.setTransportStep(stepIndex, beatIndex);
+        },
       onOverdubPluckVisual: (stringIndex, velocity) => {
         this.visualPluckHandler?.(stringIndex, velocity);
       },
@@ -290,6 +291,22 @@ export class InputController {
   setBpm(bpm: number): void {
     workstationStore.setBpm(bpm);
     this.audio.setBpm(workstationStore.getState().bpm);
+  }
+
+  setAirPlayMode(mode: AirPlayMode): void {
+    workstationStore.setAirPlayMode(mode);
+    workstationStore.showToast(
+      mode === 'arp'
+        ? '右手模式 · AUTO-ARP 自动量化流淌琶音'
+        : '右手模式 · GLIDE 特雷门滑音独奏（跨音区即响）',
+      1800
+    );
+  }
+
+  toggleAirPlayMode(): void {
+    const next: AirPlayMode =
+      workstationStore.getState().airPlayMode === 'arp' ? 'glide' : 'arp';
+    this.setAirPlayMode(next);
   }
 
   toggleQuantize(): void {
@@ -616,45 +633,18 @@ export class InputController {
     const clamped = Math.max(0, Math.min(7, padIndex));
     const res = this.audio.pluckString(clamped, velocity, recordIfArmed);
     realtimeTelemetry.activeStringIndex = res.padIndex;
+    const mode = state.airPlayMode;
     const density = realtimeTelemetry.rightHand.airDensity;
-    const feel = density < 0.35 ? '舒缓' : density < 0.72 ? '流畅' : '流光琶音';
+    const feel =
+      mode === 'glide'
+        ? '滑音独奏'
+        : density < 0.35
+        ? '舒缓'
+        : density < 0.72
+        ? '流畅'
+        : '流光琶音';
     realtimeTelemetry.rightHoverTarget = `PAD 0${res.padIndex + 1} · ${res.note}（${feel}）`;
     this.visualPluckHandler?.(res.padIndex, velocity);
-  }
-
-  /**
-   * Beat-synced quantized Auto-Arp pulse triggered whenever the user holds an open right palm in view.
-   * Horizontal hand position smoothly morphs cadence between 1/4 Slow, 1/8 Flow, and 1/16 Shimmer!
-   */
-  private onTransportSixteenthStep(stepIndex: number): void {
-    const rh = realtimeTelemetry.rightHand;
-    if (!rh.visible || !rh.airPlaying) return;
-    if (stepIndex === this.lastAirArpStep) return;
-
-    const density = rh.airDensity;
-    const stride = density < 0.35 ? 4 : density < 0.72 ? 2 : 1;
-    if (stepIndex % stride !== 0) return;
-
-    const now = performance.now();
-    const minGap = Math.max(65, workstationStore.getState().calibration.stringCooldownMs);
-    if (now - this.lastAirNoteTimeMs < minGap) return;
-
-    this.lastAirArpStep = stepIndex;
-    this.lastAirNoteTimeMs = now;
-
-    // Musical harmonic intervals orbiting the user's chosen height pad
-    const offsets =
-      density < 0.35
-        ? [0, 0, 2, 0]
-        : density < 0.72
-        ? [0, 1, 0, 2]
-        : [0, 1, 2, 1];
-    const offset = offsets[this.airArpCycle % offsets.length];
-    this.airArpCycle = (this.airArpCycle + 1) % 64;
-
-    const targetPad = Math.max(0, Math.min(7, rh.airPadIndex + offset));
-    const vel = 0.62 + density * 0.28;
-    this.fireAirRibbonNote(targetPad, vel, true);
   }
 
   private handleAirHands(left: HandFrameState, right: HandFrameState, fps: number): void {
@@ -706,24 +696,34 @@ export class InputController {
       this.releaseAirBeatDropIfNeeded();
     }
 
-    // ── RIGHT HAND: Zero-Pinch Air Ribbon & Quantized Auto-Arp (Open Palm Plays, Fist Rests) ──
+    // ── RIGHT HAND: Zero-Pinch Air Ribbon (Hardware-Clocked AUTO-ARP or Theremin GLIDE Solo) ──
     if (right.visible && right.airPlaying) {
       const now = performance.now();
       const s = workstationStore.getState();
-      const minGap = Math.max(70, s.calibration.stringCooldownMs);
+      const minGap = Math.max(65, s.calibration.stringCooldownMs);
 
-      // Immediate responsive note whenever gliding hand vertically to a new harmonic pad
-      if (right.airPadIndex !== this.lastAirPadIndex && now - this.lastAirNoteTimeMs >= minGap) {
-        this.lastAirPadIndex = right.airPadIndex;
-        this.lastAirNoteTimeMs = now;
-        this.airArpCycle = 1;
-        this.fireAirRibbonNote(right.airPadIndex, 0.72 + right.airDensity * 0.22, true);
-      } else if (!s.isPlaying) {
-        // Fallback gentle pulse even if Transport is paused so user still hears immediate feedback
-        const intervalMs = right.airDensity < 0.35 ? 520 : right.airDensity < 0.72 ? 320 : 190;
-        if (now - this.lastAirNoteTimeMs >= intervalMs) {
+      if (s.airPlayMode === 'glide') {
+        // GLIDE SOLO: Trigger immediately on crossing into a new harmonic pad zone; hold steady = sustain/silence
+        if (right.airPadIndex !== this.lastAirPadIndex && now - this.lastAirNoteTimeMs >= minGap) {
+          this.lastAirPadIndex = right.airPadIndex;
           this.lastAirNoteTimeMs = now;
-          this.fireAirRibbonNote(right.airPadIndex, 0.7 + right.airDensity * 0.2, false);
+          this.fireAirRibbonNote(right.airPadIndex, 0.76 + right.airDensity * 0.2, true);
+        }
+      } else {
+        // AUTO-ARP: Sample-accurate notes are fired by AudioEngine.scheduleMasterLoop while playing;
+        // if Transport is paused (or not yet unlocked), provide gentle live audition pulses.
+        if (!s.isPlaying) {
+          const intervalMs = right.airDensity < 0.35 ? 500 : right.airDensity < 0.72 ? 300 : 180;
+          if (
+            right.airPadIndex !== this.lastAirPadIndex ||
+            now - this.lastAirNoteTimeMs >= intervalMs
+          ) {
+            this.lastAirPadIndex = right.airPadIndex;
+            this.lastAirNoteTimeMs = now;
+            this.fireAirRibbonNote(right.airPadIndex, 0.72 + right.airDensity * 0.2, false);
+          }
+        } else {
+          this.lastAirPadIndex = right.airPadIndex;
         }
       }
     } else {

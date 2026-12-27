@@ -62,6 +62,10 @@ export function GestureHintDrawer({ open, onClose }: GestureHintDrawerProps) {
             <kbd className="kbd-key">ALT+点</kbd>
           </div>
           <div className="kbd-item">
+            <span>切 ARP / GLIDE 模式</span>
+            <kbd className="kbd-key">M</kbd>
+          </div>
+          <div className="kbd-item">
             <span>开关摄像头追踪</span>
             <kbd className="kbd-key">C</kbd>
           </div>
@@ -76,6 +80,9 @@ export function GestureHintDrawer({ open, onClose }: GestureHintDrawerProps) {
           </li>
           <li>
             <strong>手掌左右轻移</strong>：连续调节演奏疏密——<strong>偏左=舒缓长音 · 居中=流畅旋律 · 偏右=华丽流光琶音</strong>。
+          </li>
+          <li>
+            <strong>AUTO-ARP / GLIDE 双模式（快捷键 M）</strong>：默认 <strong>AUTO-ARP</strong> 悬停自动卡拍流淌琶音；切至 <strong>GLIDE 滑音独奏</strong> 时悬停不连发，跨入新音高才响单音。
           </li>
           <li>
             <strong>轻握拳 / 放下手</strong>：瞬间静音休止，零误触、零手累。

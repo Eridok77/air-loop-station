@@ -38,6 +38,8 @@ export type LeadInstrumentId =
 
 export type LightingMood = 'tungsten' | 'midnight' | 'daylight';
 
+export type AirPlayMode = 'arp' | 'glide';
+
 export type DrumRowId = 'kick' | 'snare' | 'hat' | 'openHat';
 
 export interface TrackState {
@@ -151,6 +153,7 @@ export interface WorkstationState {
   cameraStatus: CameraTrackingStatus;
   cameraError: string | null;
   cameraCollapsed: boolean;
+  airPlayMode: AirPlayMode;
   isRecordingMix: boolean;
   recordingSeconds: number;
   currentBeat: number; // 0..15 across 4 bars
@@ -269,6 +272,6 @@ export function createInitialTelemetry(): RealtimeTelemetry {
     activeStringIndex: -1,
     hoveredPadIndex: -1,
     visionFps: 0,
-    waveformSamples: new Float32Array(128),
+    waveformSamples: new Float32Array(1024),
   };
 }

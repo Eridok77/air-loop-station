@@ -28,6 +28,7 @@ export function GestureLabPage({ controller }: GestureLabPageProps) {
   const cameraError = useWorkstationStore((s) => s.cameraError);
   const cal = useWorkstationStore((s) => s.calibration);
   const scale = useWorkstationStore((s) => s.scale);
+  const airPlayMode = useWorkstationStore((s) => s.airPlayMode);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -129,6 +130,27 @@ export function GestureLabPage({ controller }: GestureLabPageProps) {
         </div>
 
         <div className="page-header-actions">
+          <div className="segmented" role="group" aria-label="右手演奏模式切换">
+            <button
+              type="button"
+              className={`segmented-btn ${airPlayMode === 'arp' ? 'active' : ''}`}
+              aria-pressed={airPlayMode === 'arp'}
+              onClick={() => controller.setAirPlayMode('arp')}
+              title="张掌悬停即按节拍自动织出和谐琶音"
+            >
+              AUTO-ARP 自动流淌
+            </button>
+            <button
+              type="button"
+              className={`segmented-btn ${airPlayMode === 'glide' ? 'active' : ''}`}
+              aria-pressed={airPlayMode === 'glide'}
+              onClick={() => controller.setAirPlayMode('glide')}
+              title="悬停不连发，跨入新音区才奏响单音"
+            >
+              GLIDE 滑音独奏
+            </button>
+          </div>
+
           <button
             type="button"
             className="hud-btn ghost"
@@ -179,8 +201,8 @@ export function GestureLabPage({ controller }: GestureLabPageProps) {
                   <Camera size={26} aria-hidden="true" />
                   <p>
                     {isLoading
-                      ? '正在加载 MediaPipe 21 点手部识别模型…'
-                      : cameraError ?? '点击右上角“开启摄像头调试”，实时测试左手 1–5 指指挥与右手特雷门式旋律'}
+                      ? '正在初始化本地手部识别模型…'
+                      : cameraError ?? '点击下方按钮开启摄像头，实时测试左手 1–5 指指挥与右手隔空旋律'}
                   </p>
                   <button
                     type="button"

@@ -439,59 +439,59 @@ function paintFaceplateSilkscreen(canvas: HTMLCanvasElement): void {
   ctx.lineWidth = 2.5;
   ctx.strokeRect(46, 46, W - 92, H - 92);
 
-  // Top Toggle & VU Labels
-  drawLabel('POWER', -2.62, -2.41, 31, inkPrimary, 4.5);
-  drawLabel('PLAY', -2.62, -1.14, 26, inkSubtle, 4);
+  // Top Toggle & VU Labels (placed cleanly clear of toggle stems in FRONT perspective)
+  drawLabel('POWER', -2.62, -2.26, 29, inkPrimary, 4);
+  drawLabel('PLAY', -2.62, -1.04, 25, inkSubtle, 3.5);
 
-  drawLabel('INPUT LEVEL', -1.25, -0.76, 31, inkBrass, 4.5);
+  drawLabel('INPUT LEVEL', -1.25, -0.74, 30, inkBrass, 4.5);
 
-  drawLabel('DROP', 0.0, -2.41, 31, inkPrimary, 4.5);
-  drawLabel('BYPASS', 0.0, -1.14, 26, inkSubtle, 4);
+  drawLabel('DROP', 0.0, -2.26, 29, inkPrimary, 4);
+  drawLabel('BYPASS', 0.0, -1.04, 25, inkSubtle, 3.5);
 
-  drawLabel('OUTPUT LEVEL', 1.25, -0.76, 31, inkBrass, 4.5);
+  drawLabel('OUTPUT LEVEL', 1.25, -0.74, 30, inkBrass, 4.5);
 
-  drawLabel('OVERDUB', 2.62, -2.41, 31, inkPrimary, 4.5);
-  drawLabel('LOOP', 2.62, -1.14, 26, inkSubtle, 4);
+  drawLabel('OVERDUB', 2.62, -2.26, 29, inkPrimary, 4);
+  drawLabel('LOOP', 2.62, -1.04, 25, inkSubtle, 3.5);
 
   // Center Hero FILTER Knob Dial & Labels
-  drawDialTicks(0.0, 0.25, 238, 17, true);
-  drawLabel('FILTER', 0.0, 1.19, 44, inkPrimary, 7);
-  drawLabel('FREQUENCY', -0.94, 1.0, 25, inkSubtle, 3.5);
-  drawLabel('CUTOFF', 0.94, 1.0, 25, inkSubtle, 3.5);
+  drawDialTicks(0.0, 0.22, 236, 17, true);
+  drawLabel('FILTER', 0.0, 1.13, 42, inkPrimary, 6.5);
+  drawLabel('FREQUENCY', -0.94, 0.96, 24, inkSubtle, 3);
+  drawLabel('CUTOFF', 0.94, 0.96, 24, inkSubtle, 3);
 
-  // Secondary Knobs
-  drawDialTicks(-2.52, 0.25, 136, 9);
-  drawLabel('RES', -2.52, 0.89, 31, inkPrimary, 4.5);
+  // Secondary Knobs (RES shifted clear of TEMPO knob silhouette)
+  drawDialTicks(-2.52, 0.18, 134, 9);
+  drawLabel('RES', -2.52, 0.78, 30, inkPrimary, 4);
 
-  drawDialTicks(-1.46, 0.25, 136, 9);
-  drawLabel('REVERB', -1.46, 0.89, 31, inkPrimary, 4.5);
+  drawDialTicks(-1.46, 0.18, 134, 9);
+  drawLabel('REVERB', -1.46, 0.78, 30, inkPrimary, 4);
 
-  drawDialTicks(1.46, 0.25, 136, 9);
-  drawLabel('DRIVE', 1.46, 0.89, 31, inkPrimary, 4.5);
+  drawDialTicks(1.46, 0.18, 134, 9);
+  drawLabel('DRIVE', 1.46, 0.78, 30, inkPrimary, 4);
 
-  drawDialTicks(2.52, 0.25, 136, 9);
-  drawLabel('MASTER', 2.52, 0.89, 31, inkPrimary, 4.5);
+  drawDialTicks(2.52, 0.18, 134, 9);
+  drawLabel('MASTER', 2.52, 0.78, 30, inkPrimary, 4);
 
-  drawDialTicks(-2.42, 1.76, 136, 9);
-  drawLabel('TEMPO', -2.42, 2.38, 31, inkPrimary, 4.5);
+  drawDialTicks(-2.62, 1.84, 122, 9);
+  drawLabel('TEMPO', -2.62, 2.41, 29, inkPrimary, 4);
 
-  // Loop Tracks 1-4 Numbers & Bracket
-  const padXs = [-1.18, -0.46, 0.26, 0.98];
-  const padLabels = ['01 · DRM', '02 · BAS', '03 · CHD', '04 · LED'];
+  // All 6 Loop Tracks Channel Labels placed IN FRONT of buttons (zero occlusion!)
+  const padXs = [-1.62, -1.06, -0.5, 0.06, 0.62, 1.18];
+  const padLabels = ['1·DRM', '2·BAS', '3·CHD', '4·ARP', '5·PRC', '6·LED'];
   padXs.forEach((x, idx) => {
-    drawLabel(padLabels[idx], x, 1.41, 28, inkPrimary, 3);
+    drawLabel(padLabels[idx], x, 2.13, 25, inkPrimary, 2);
   });
 
-  ctx.strokeStyle = 'rgba(232, 225, 213, 0.28)';
-  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = 'rgba(232, 225, 213, 0.26)';
+  ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.moveTo(px(-1.44), py(2.3));
-  ctx.lineTo(px(-0.68), py(2.3));
-  ctx.moveTo(px(0.48), py(2.3));
-  ctx.lineTo(px(1.24), py(2.3));
+  ctx.moveTo(px(-1.82), py(2.39));
+  ctx.lineTo(px(-0.84), py(2.39));
+  ctx.moveTo(px(0.4), py(2.39));
+  ctx.lineTo(px(1.38), py(2.39));
   ctx.stroke();
 
-  drawLabel('LOOP TRACKS', -0.1, 2.31, 31, inkSubtle, 5.5);
+  drawLabel('LOOP TRACKS', -0.22, 2.39, 28, inkBrass, 5);
 }
 
 function createFaceplateSilkscreenTexture(): {
